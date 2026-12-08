@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dogreader 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/asterismo/dogreader/issues\n"
-"POT-Creation-Date: 2026-12-08 12:54-0300\n"
+"POT-Creation-Date: 2026-12-08 13:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: src/main.c:24
 #, c-format
@@ -25,381 +26,433 @@ msgid ""
 "Opens each PDF in its own window.\n"
 msgstr ""
 
-#: src/tbstyle.c:225 src/window.c:588
+#: src/tbstyle.c:225 src/window.c:612
 msgid "_Compact Toolbar"
 msgstr ""
 
-#: src/tbstyle.c:229 src/window.c:588
+#: src/tbstyle.c:229 src/window.c:612
 msgid "Only small icons in the toolbar, without the names"
 msgstr ""
 
-#: src/window.c:89
+#: src/window.c:91
 #, c-format
 msgid "of %d"
 msgstr ""
 
-#: src/window.c:97
+#: src/window.c:99
 #, c-format
 msgid "Page %d (%s) of %d"
 msgstr ""
 
-#: src/window.c:99
+#: src/window.c:101
 #, c-format
 msgid "Page %d of %d"
 msgstr ""
 
-#: src/window.c:129
+#: src/window.c:131
 msgid "Password"
 msgstr ""
 
-#: src/window.c:135
+#: src/window.c:137
 msgid "The password is wrong. Try again:"
 msgstr ""
 
-#: src/window.c:136
+#: src/window.c:138
 #, c-format
 msgid "«<b>%s</b>» is protected with a password:"
 msgstr ""
 
-#: src/window.c:218
+#: src/window.c:221
 #, c-format
 msgid "Could not open «%s»"
 msgstr ""
 
-#: src/window.c:279
+#: src/window.c:282
 #, c-format
 msgid "Could not reload «%s»"
 msgstr ""
 
-#: src/window.c:341
+#: src/window.c:344
 msgid "Open PDF"
 msgstr ""
 
-#: src/window.c:347
+#: src/window.c:350
 msgid "PDF documents"
 msgstr ""
 
-#: src/window.c:353
+#: src/window.c:356
 msgid "All files"
 msgstr ""
 
-#: src/window.c:523
+#: src/window.c:540
 msgid "License: GNU GPL version 3 or later"
 msgstr ""
 
-#: src/window.c:531
+#: src/window.c:548
 msgid ""
 "The dog keeps your place.\n"
 "A lightweight PDF reader in GTK2."
 msgstr ""
 
-#: src/window.c:543
+#: src/window.c:560
 msgid "_File"
 msgstr ""
 
-#: src/window.c:544
+#: src/window.c:561
+msgid "_Edit"
+msgstr ""
+
+#: src/window.c:562
 msgid "_View"
 msgstr ""
 
-#: src/window.c:545 src/marks.c:607
+#: src/window.c:563 src/marks.c:607
 msgid "_Go"
 msgstr ""
 
-#: src/window.c:546 src/window.c:574
+#: src/window.c:564 src/window.c:598
 msgid "_Bookmarks"
 msgstr ""
 
-#: src/window.c:547
+#: src/window.c:565
 msgid "_Help"
 msgstr ""
 
-#: src/window.c:549
+#: src/window.c:567
 msgid "_Open…"
 msgstr ""
 
-#: src/window.c:549
+#: src/window.c:567
 msgid "Open a PDF (each one in its own window)"
 msgstr ""
 
-#: src/window.c:550
+#: src/window.c:568
 msgid "_Reload"
 msgstr ""
 
-#: src/window.c:550
+#: src/window.c:568
 msgid "Read the file again"
 msgstr ""
 
-#: src/window.c:551
+#: src/window.c:569
+msgid "_Print…"
+msgstr ""
+
+#: src/window.c:569
+msgid "Print the document"
+msgstr ""
+
+#: src/window.c:570
+msgid "_Copy"
+msgstr ""
+
+#: src/window.c:570
+msgid "Copy the selected text"
+msgstr ""
+
+#: src/window.c:571
+msgid "Select _All"
+msgstr ""
+
+#: src/window.c:571
+msgid "Select the text of the whole document"
+msgstr ""
+
+#: src/window.c:572
+msgid "_Find…"
+msgstr ""
+
+#: src/window.c:572
+msgid "Find text in the document"
+msgstr ""
+
+#: src/window.c:573
+msgid "Find _Next"
+msgstr ""
+
+#: src/window.c:574
+msgid "Find Pre_vious"
+msgstr ""
+
+#: src/window.c:575
 msgid "_Close"
 msgstr ""
 
-#: src/window.c:552
+#: src/window.c:576
 msgid "_Quit"
 msgstr ""
 
-#: src/window.c:552
+#: src/window.c:576
 msgid "Close every window"
 msgstr ""
 
-#: src/window.c:554
+#: src/window.c:578
 msgid "Zoom _In"
 msgstr ""
 
-#: src/window.c:554
+#: src/window.c:578
 msgid "Zoom in"
 msgstr ""
 
-#: src/window.c:555
+#: src/window.c:579
 msgid "Zoom _Out"
 msgstr ""
 
-#: src/window.c:555
+#: src/window.c:579
 msgid "Zoom out"
 msgstr ""
 
-#: src/window.c:556
+#: src/window.c:580
 msgid "_Actual Size"
 msgstr ""
 
-#: src/window.c:556
+#: src/window.c:580
 msgid "The real size of the paper"
 msgstr ""
 
-#: src/window.c:558
+#: src/window.c:582
 msgid "_Previous Page"
 msgstr ""
 
-#: src/window.c:558
+#: src/window.c:582
 msgid "Go to the previous page"
 msgstr ""
 
-#: src/window.c:559
+#: src/window.c:583
 msgid "_Next Page"
 msgstr ""
 
-#: src/window.c:559
+#: src/window.c:583
 msgid "Go to the next page"
 msgstr ""
 
-#: src/window.c:560
+#: src/window.c:584
 msgid "_First Page"
 msgstr ""
 
-#: src/window.c:561
+#: src/window.c:585
 msgid "_Last Page"
 msgstr ""
 
-#: src/window.c:562
+#: src/window.c:586
 msgid "_Go to Page…"
 msgstr ""
 
-#: src/window.c:562
+#: src/window.c:586
 msgid "Type the page number"
 msgstr ""
 
-#: src/window.c:563
+#: src/window.c:587
 msgid "_Back"
 msgstr ""
 
-#: src/window.c:563
+#: src/window.c:587
 msgid "Back to where you were before the jump"
 msgstr ""
 
-#: src/window.c:564
+#: src/window.c:588
 msgid "_Forward"
 msgstr ""
 
-#: src/window.c:566
+#: src/window.c:590
 msgid "_Add Bookmark…"
 msgstr ""
 
-#: src/window.c:566
+#: src/window.c:590
 msgid ""
 "A bookmark with a text where this screen begins (right click: in another "
 "place)"
 msgstr ""
 
-#: src/window.c:567
+#: src/window.c:591
 msgid "_Manage Bookmarks…"
 msgstr ""
 
-#: src/window.c:567
+#: src/window.c:591
 msgid "Go to, rename or remove the bookmarks"
 msgstr ""
 
-#: src/window.c:568
+#: src/window.c:592
 msgid "_Previous Bookmark"
 msgstr ""
 
-#: src/window.c:569
+#: src/window.c:593
 msgid "_Next Bookmark"
 msgstr ""
 
-#: src/window.c:570
+#: src/window.c:594
 msgid "_Save Bookmarks"
 msgstr ""
 
-#: src/window.c:570
+#: src/window.c:594
 msgid "Save the bookmarks (in DogReader, not in the PDF)"
 msgstr ""
 
-#: src/window.c:572
+#: src/window.c:596
 msgid "_Contents"
 msgstr ""
 
-#: src/window.c:572
+#: src/window.c:596
 msgid "The table of contents in the side panel"
 msgstr ""
 
-#: src/window.c:573
+#: src/window.c:597
 msgid "_Thumbnails"
 msgstr ""
 
-#: src/window.c:573
+#: src/window.c:597
 msgid "The pages in thumbnails in the side panel"
 msgstr ""
 
-#: src/window.c:574
+#: src/window.c:598
 msgid "The bookmarks in the side panel"
 msgstr ""
 
-#: src/window.c:575
+#: src/window.c:599
 msgid "Go to the Side _Panel"
 msgstr ""
 
-#: src/window.c:575
+#: src/window.c:599
 msgid "The keyboard goes to the side panel, and back"
 msgstr ""
 
-#: src/window.c:576
+#: src/window.c:600
 msgid "Side Pa_nel Shows"
 msgstr ""
 
-#: src/window.c:578
+#: src/window.c:602
 msgid "_Keyboard Shortcuts"
 msgstr ""
 
-#: src/window.c:579
+#: src/window.c:603
 msgid "_About"
 msgstr ""
 
-#: src/window.c:583
+#: src/window.c:607
 msgid "Side _Panel"
 msgstr ""
 
-#: src/window.c:583
+#: src/window.c:607
 msgid "Contents, thumbnails and bookmarks on the left"
 msgstr ""
 
-#: src/window.c:584
+#: src/window.c:608
 msgid "Fit _Width"
 msgstr ""
 
-#: src/window.c:584
+#: src/window.c:608
 msgid "The page as wide as the window"
 msgstr ""
 
-#: src/window.c:585
+#: src/window.c:609
 msgid "Fit _Page"
 msgstr ""
 
-#: src/window.c:585
+#: src/window.c:609
 msgid "The whole page in the window, top to bottom"
 msgstr ""
 
-#: src/window.c:586
+#: src/window.c:610
 msgid "_Dual Page"
 msgstr ""
 
-#: src/window.c:586
+#: src/window.c:610
 msgid "Two pages side by side, like an open book"
 msgstr ""
 
-#: src/window.c:587
+#: src/window.c:611
 msgid "_Full Screen"
 msgstr ""
 
-#: src/window.c:694
+#: src/window.c:722
 msgid "Page: type a number and press Enter (Ctrl+G)"
 msgstr ""
 
-#: src/window.c:898
+#: src/window.c:939
 msgid "_Edit Bookmark…"
 msgstr ""
 
-#: src/window.c:899
+#: src/window.c:940
 msgid "_Remove Bookmark"
 msgstr ""
 
-#: src/window.c:902
+#: src/window.c:943
 msgid "_Add Bookmark Here…"
 msgstr ""
 
-#: src/window.c:961
+#: src/window.c:1003
 msgid "Previous"
 msgstr ""
 
-#: src/window.c:962
+#: src/window.c:1004
 msgid "Next"
 msgstr ""
 
-#: src/window.c:963
+#: src/window.c:1005
 msgid "Zoom In"
 msgstr ""
 
-#: src/window.c:964
+#: src/window.c:1006
 msgid "Zoom Out"
 msgstr ""
 
-#: src/window.c:965
+#: src/window.c:1007
 msgid "Width"
 msgstr ""
 
-#: src/window.c:966
+#: src/window.c:1008
 msgid "Height"
 msgstr ""
 
-#: src/window.c:967
+#: src/window.c:1009
 msgid "Dual"
 msgstr ""
 
-#: src/window.c:968
+#: src/window.c:1010
 msgid "Open"
 msgstr ""
 
-#: src/window.c:969
+#: src/window.c:1011
 msgid "100 %"
 msgstr ""
 
-#: src/window.c:970
+#: src/window.c:1012
 msgid "First"
 msgstr ""
 
-#: src/window.c:971
+#: src/window.c:1013
 msgid "Last"
 msgstr ""
 
-#: src/window.c:972 src/marks.c:595
+#: src/window.c:1014 src/marks.c:595
 msgid "Bookmark"
 msgstr ""
 
-#: src/window.c:973
+#: src/window.c:1015
 msgid "Panel"
 msgstr ""
 
-#: src/window.c:974 src/sidebar.c:507
+#: src/window.c:1016
+msgid "Print"
+msgstr ""
+
+#: src/window.c:1017
+msgid "Find"
+msgstr ""
+
+#: src/window.c:1018 src/sidebar.c:537
 msgid "Bookmarks"
 msgstr ""
 
-#: src/window.c:1020
+#: src/window.c:1064
 msgid "Format and size of the file"
 msgstr ""
 
-#: src/window.c:1021
+#: src/window.c:1065
 msgid "Paper size of this page"
 msgstr ""
 
-#: src/view.c:649
+#: src/view.c:711
 msgid "Open a PDF with Ctrl+O, or drop it here."
 msgstr ""
 
@@ -477,7 +530,7 @@ msgid "Drag the page"
 msgstr ""
 
 #: src/shortcuts.c:106
-msgid "Left or middle button"
+msgid "Middle button (left, on scanned pages)"
 msgstr ""
 
 #: src/shortcuts.c:107
@@ -513,50 +566,102 @@ msgid "Mouse over its red ribbon"
 msgstr ""
 
 #: src/shortcuts.c:112
-msgid "In the side panel"
+msgid "Selecting text"
 msgstr ""
 
 #: src/shortcuts.c:113
-msgid "Go to the chapter, page or bookmark"
+msgid "Select"
 msgstr ""
 
 #: src/shortcuts.c:113
-msgid "Click, arrows"
+msgid "Drag with the left button"
 msgstr ""
 
 #: src/shortcuts.c:114
-msgid "Rename / remove the bookmark"
+msgid "A word / a line"
 msgstr ""
 
-#: src/shortcuts.c:114 src/shortcuts.c:118
-msgid "F2 / Delete"
+#: src/shortcuts.c:114
+msgid "Double / triple click"
+msgstr ""
+
+#: src/shortcuts.c:115
+msgid "Extend the selection"
+msgstr ""
+
+#: src/shortcuts.c:115
+msgid "Shift+click"
 msgstr ""
 
 #: src/shortcuts.c:116
-msgid "In Manage Bookmarks"
+msgid "Remove the selection"
 msgstr ""
 
-#: src/shortcuts.c:117
-msgid "Go to the bookmark"
-msgstr ""
-
-#: src/shortcuts.c:117
-msgid "Enter, double click"
+#: src/shortcuts.c:116 src/shortcuts.c:120
+msgid "Esc"
 msgstr ""
 
 #: src/shortcuts.c:118
+msgid "In the search bar"
+msgstr ""
+
+#: src/shortcuts.c:119
+msgid "Next / previous match"
+msgstr ""
+
+#: src/shortcuts.c:119
+msgid "Enter / Shift+Enter"
+msgstr ""
+
+#: src/shortcuts.c:120
+msgid "Close the search"
+msgstr ""
+
+#: src/shortcuts.c:122
+msgid "In the side panel"
+msgstr ""
+
+#: src/shortcuts.c:123
+msgid "Go to the chapter, page or bookmark"
+msgstr ""
+
+#: src/shortcuts.c:123
+msgid "Click, arrows"
+msgstr ""
+
+#: src/shortcuts.c:124
+msgid "Rename / remove the bookmark"
+msgstr ""
+
+#: src/shortcuts.c:124 src/shortcuts.c:128
+msgid "F2 / Delete"
+msgstr ""
+
+#: src/shortcuts.c:126
+msgid "In Manage Bookmarks"
+msgstr ""
+
+#: src/shortcuts.c:127
+msgid "Go to the bookmark"
+msgstr ""
+
+#: src/shortcuts.c:127
+msgid "Enter, double click"
+msgstr ""
+
+#: src/shortcuts.c:128
 msgid "Rename / remove"
 msgstr ""
 
-#: src/shortcuts.c:119
+#: src/shortcuts.c:129
 msgid "Save the bookmarks"
 msgstr ""
 
-#: src/shortcuts.c:119
+#: src/shortcuts.c:129
 msgid "Ctrl+S"
 msgstr ""
 
-#: src/shortcuts.c:153
+#: src/shortcuts.c:163
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -637,14 +742,71 @@ msgstr ""
 msgid "Save the bookmarks (Ctrl+S)"
 msgstr ""
 
-#: src/sidebar.c:454
+#: src/sidebar.c:483
 msgid "This document has no table of contents."
 msgstr ""
 
-#: src/sidebar.c:459
+#: src/sidebar.c:488
 msgid "Contents"
 msgstr ""
 
-#: src/sidebar.c:486
+#: src/sidebar.c:515
 msgid "Thumbnails"
+msgstr ""
+
+#: src/search.c:55
+msgid "Not found"
+msgstr ""
+
+#: src/search.c:58
+#, c-format
+msgid "%d found (searching… %d %%)"
+msgstr ""
+
+#: src/search.c:59
+#, c-format
+msgid "Searching… %d %%"
+msgstr ""
+
+#: src/search.c:61
+#, c-format
+msgid "%d match"
+msgid_plural "%d matches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/search.c:294
+msgid "Close the search (Esc)"
+msgstr ""
+
+#: src/search.c:296
+msgid "_Find:"
+msgstr ""
+
+#: src/search.c:303
+msgid "_Previous"
+msgstr ""
+
+#: src/search.c:306
+msgid "Previous match (Shift+F3, Shift+Enter)"
+msgstr ""
+
+#: src/search.c:308
+msgid "_Next"
+msgstr ""
+
+#: src/search.c:311
+msgid "Next match (F3, Enter)"
+msgstr ""
+
+#: src/search.c:313
+msgid "_Match case"
+msgstr ""
+
+#: src/search.c:315
+msgid "_Whole words"
+msgstr ""
+
+#: src/print.c:120
+msgid "Could not print"
 msgstr ""

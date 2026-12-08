@@ -45,7 +45,8 @@ update_actions(DogWindow *w)
 {
     static const char *need_doc[] = {
         "Reload", "Close", "ZoomIn", "ZoomOut", "ZoomReal", "FitWidth", "FitPage", "Dual",
-        "PrevPage", "NextPage", "FirstPage", "LastPage", "GoTo", NULL
+        "PrevPage", "NextPage", "FirstPage", "LastPage", "GoTo", "Print", "SelectAll", "Find",
+        "FindNext", "FindPrev", NULL
     };
     gboolean has = w->doc != NULL;
     int      i, page = has ? view_page(w->view) : 0;
@@ -60,6 +61,7 @@ update_actions(DogWindow *w)
         gtk_action_set_sensitive(act(w, "ZoomIn"), view_zoom(w->view) < 7.99);
         gtk_action_set_sensitive(act(w, "ZoomOut"), view_zoom(w->view) > .101);
     }
+    gtk_action_set_sensitive(act(w, "Copy"), view_has_selection(w->view));
     gtk_action_set_sensitive(act(w, "Back"), view_can_history(w->view, -1));
     gtk_action_set_sensitive(act(w, "Forward"), view_can_history(w->view, 1));
     gtk_widget_set_sensitive(w->page_entry, has);
@@ -173,6 +175,7 @@ set_doc(DogWindow *w, DogDoc *doc)
     w->doc = doc;
     view_set_doc(w->view, doc);
     sidebar_set_doc(w);
+    find_doc_changed(w);
     if (doc) {
         char *name = g_filename_display_basename(doc->path);
         char *size = g_format_size(doc->size), *info;
@@ -386,6 +389,20 @@ static void a_first(GtkAction *a, DogWindow *w)    { view_jump(w->view, 0); }
 static void a_back(GtkAction *a, DogWindow *w)     { view_history(w->view, -1); }
 static void a_forward(GtkAction *a, DogWindow *w)  { view_history(w->view, 1); }
 static void a_shortcuts(GtkAction *a, DogWindow *w) { shortcuts_show(w); }
+static void a_print(GtkAction *a, DogWindow *w)     { print_doc(w); }
+static void a_find(GtkAction *a, DogWindow *w)      { find_show(w); }
+static void a_find_next(GtkAction *a, DogWindow *w) { find_step(w, 1); }
+static void a_find_prev(GtkAction *a, DogWindow *w) { find_step(w, -1); }
+static void a_select_all(GtkAction *a, DogWindow *w) { view_select_all(w->view); }
+
+static void
+a_copy(GtkAction *a, DogWindow *w)
+{
+    char *t = view_selection_text(w->view);
+    if (*t)
+        gtk_clipboard_set_text(gtk_widget_get_clipboard(w->win, GDK_SELECTION_CLIPBOARD), t, -1);
+    g_free(t);
+}
 static void
 show_tab(DogWindow *w, int tab)
 {
@@ -541,6 +558,7 @@ a_about(GtkAction *a, DogWindow *w)
 
 static const GtkActionEntry entries[] = {
     { "FileMenu", NULL, N_("_File"), NULL, NULL, NULL },
+    { "EditMenu", NULL, N_("_Edit"), NULL, NULL, NULL },
     { "ViewMenu", NULL, N_("_View"), NULL, NULL, NULL },
     { "GoMenu",   NULL, N_("_Go"), NULL, NULL, NULL },
     { "MarksMenu", NULL, N_("_Bookmarks"), NULL, NULL, NULL },
@@ -548,6 +566,12 @@ static const GtkActionEntry entries[] = {
 
     { "Open",     GTK_STOCK_OPEN,    N_("_Open…"),   "<control>O", N_("Open a PDF (each one in its own window)"), G_CALLBACK(a_open) },
     { "Reload",   GTK_STOCK_REFRESH, N_("_Reload"),  "F5", N_("Read the file again"), G_CALLBACK(a_reload) },
+    { "Print",    GTK_STOCK_PRINT,   N_("_Print…"),  "<control>P", N_("Print the document"), G_CALLBACK(a_print) },
+    { "Copy",     GTK_STOCK_COPY,    N_("_Copy"),    "<control>C", N_("Copy the selected text"), G_CALLBACK(a_copy) },
+    { "SelectAll", GTK_STOCK_SELECT_ALL, N_("Select _All"), "<control>A", N_("Select the text of the whole document"), G_CALLBACK(a_select_all) },
+    { "Find",     GTK_STOCK_FIND,    N_("_Find…"),   "<control>F", N_("Find text in the document"), G_CALLBACK(a_find) },
+    { "FindNext", NULL,              N_("Find _Next"), "F3", NULL, G_CALLBACK(a_find_next) },
+    { "FindPrev", NULL,              N_("Find Pre_vious"), "<shift>F3", NULL, G_CALLBACK(a_find_prev) },
     { "Close",    GTK_STOCK_CLOSE,   N_("_Close"),   "<control>W", NULL, G_CALLBACK(a_close) },
     { "Quit",     GTK_STOCK_QUIT,    N_("_Quit"),    "<control>Q", N_("Close every window"), G_CALLBACK(a_quit) },
 
@@ -591,7 +615,7 @@ static const GtkToggleActionEntry toggles[] = {
 /* los que van solo en la barra compacta (en la normal, solo los de un
  * clic que más se usan) */
 static const char *compact_only[] = {
-    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Fullscreen", "ManageMarks", NULL
+    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Dual", "Fullscreen", "ManageMarks", NULL
 };
 
 static const char *ui_xml =
@@ -599,8 +623,12 @@ static const char *ui_xml =
 " <menubar name='Menu'>"
 "  <menu action='FileMenu'>"
 "   <menuitem action='Open'/><menuitem action='Reload'/>"
-"   <separator/><menuitem action='SaveMarks'/>"
+"   <separator/><menuitem action='SaveMarks'/><menuitem action='Print'/>"
 "   <separator/><menuitem action='Close'/><menuitem action='Quit'/>"
+"  </menu>"
+"  <menu action='EditMenu'>"
+"   <menuitem action='Copy'/><menuitem action='SelectAll'/>"
+"   <separator/><menuitem action='Find'/><menuitem action='FindNext'/><menuitem action='FindPrev'/>"
 "  </menu>"
 "  <menu action='ViewMenu'>"
 "   <menuitem action='ZoomIn'/><menuitem action='ZoomOut'/><menuitem action='ZoomReal'/>"
@@ -625,7 +653,7 @@ static const char *ui_xml =
 "  <menu action='HelpMenu'><menuitem action='Shortcuts'/><menuitem action='About'/></menu>"
 " </menubar>"
 " <toolbar name='Toolbar'>"
-"  <toolitem action='Open'/><toolitem action='Reload'/>"
+"  <toolitem action='Open'/><toolitem action='Print'/><toolitem action='Reload'/>"
 "  <separator/><toolitem action='Sidebar'/>"
 "  <separator/>"
 "  <toolitem action='Back'/><toolitem action='Forward'/>"
@@ -636,7 +664,7 @@ static const char *ui_xml =
 "  <toolitem action='ZoomOut'/><toolitem action='ZoomIn'/><toolitem action='ZoomReal'/>"
 "  <toolitem action='FitWidth'/><toolitem action='FitPage'/><toolitem action='Dual'/>"
 "  <toolitem action='Fullscreen'/>"
-"  <separator/><toolitem action='AddMark'/><toolitem action='ManageMarks'/>"
+"  <separator/><toolitem action='Find'/><toolitem action='AddMark'/><toolitem action='ManageMarks'/>"
 " </toolbar>"
 "</ui>";
 
@@ -762,8 +790,21 @@ on_key_press(GtkWidget *win, GdkEventKey *ev, DogWindow *w)
 {
     guint mods = ev->state & gtk_accelerator_get_default_mod_mask();
 
+    GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(win));
+
+    /* en un cuadro de texto (la página, la búsqueda), las teclas son suyas
+     * primero: Ctrl+C copia lo escrito, Ctrl+A lo selecciona, Inicio va al
+     * principio… */
+    if (GTK_IS_EDITABLE(focus) && ev->keyval != GDK_Escape &&
+        !(ev->keyval >= GDK_F1 && ev->keyval <= GDK_F12) &&
+        gtk_window_propagate_key_event(GTK_WINDOW(win), ev))
+        return TRUE;
     if (ev->keyval == GDK_Escape && w->fullscreen) {
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Fullscreen")), FALSE);
+        return TRUE;
+    }
+    if (ev->keyval == GDK_Escape && focus == view_area(w->view) && view_has_selection(w->view)) {
+        view_clear_selection(w->view);
         return TRUE;
     }
     /* más teclas para el zoom: Ctrl+= y las del teclado numérico */
@@ -924,6 +965,7 @@ on_destroy(GtkWidget *win, DogWindow *w)
         g_object_unref(w->monitor);
     }
     marks_free(w);
+    find_free(w);
     sidebar_free(w);
     view_free(w->view);
     if (w->doc)
@@ -971,6 +1013,8 @@ dog_window_new(void)
     g_object_set(act(w, "LastPage"), "short-label", _("Last"), NULL);
     g_object_set(act(w, "AddMark"), "short-label", _("Bookmark"), NULL);
     g_object_set(act(w, "Sidebar"), "short-label", _("Panel"), NULL);
+    g_object_set(act(w, "Print"), "short-label", _("Print"), NULL);
+    g_object_set(act(w, "Find"), "short-label", _("Find"), NULL);
     g_object_set(act(w, "ManageMarks"), "short-label", _("Bookmarks"), NULL);
 
     w->ui = gtk_ui_manager_new();
@@ -1044,6 +1088,7 @@ dog_window_new(void)
     gtk_paned_set_position(GTK_PANED(w->paned), prefs.sidebar_width);
     g_signal_connect(w->paned, "notify::position", G_CALLBACK(on_paned_moved), w);
     gtk_box_pack_start(GTK_BOX(w->vbox), w->paned, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), find_bar_new(w), FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), frame, FALSE, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(w->win), w->vbox);
     gtk_widget_show_all(w->vbox);
