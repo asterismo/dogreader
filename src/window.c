@@ -219,6 +219,7 @@ dog_window_open(DogWindow *w, const char *path)
             view_set_fit(w->view, prefs.fit);
     }
     set_doc(w, doc);
+    marks_load(w);
     if (page > 0 && page < doc->n_pages)
         view_go_page(w->view, page);
     gtk_widget_grab_focus(view_area(w->view));
@@ -352,7 +353,7 @@ a_open(GtkAction *a, DogWindow *w)
 }
 
 static void a_reload(GtkAction *a, DogWindow *w)   { reload(w, FALSE); }
-static void a_close(GtkAction *a, DogWindow *w)    { gtk_widget_destroy(w->win); }
+static void a_close(GtkAction *a, DogWindow *w)    { dog_window_close(w); }
 static void a_zoom_in(GtkAction *a, DogWindow *w)  { view_zoom_step(w->view, 1); }
 static void a_zoom_out(GtkAction *a, DogWindow *w) { view_zoom_step(w->view, -1); }
 static void a_zoom_real(GtkAction *a, DogWindow *w) { view_set_zoom(w->view, 1.0); }
@@ -362,6 +363,23 @@ static void a_first(GtkAction *a, DogWindow *w)    { view_jump(w->view, 0); }
 static void a_back(GtkAction *a, DogWindow *w)     { view_history(w->view, -1); }
 static void a_forward(GtkAction *a, DogWindow *w)  { view_history(w->view, 1); }
 static void a_shortcuts(GtkAction *a, DogWindow *w) { shortcuts_show(w); }
+static void a_manage_marks(GtkAction *a, DogWindow *w) { marks_manage(w); }
+static void a_prev_mark(GtkAction *a, DogWindow *w) { marks_step(w, -1); }
+static void a_next_mark(GtkAction *a, DogWindow *w) { marks_step(w, 1); }
+static void a_save_marks(GtkAction *a, DogWindow *w) { marks_save(w); }
+
+static void
+a_add_mark(GtkAction *a, DogWindow *w)
+{
+    int    page;
+    double y;
+
+    if (!w->doc)
+        return;
+    /* donde empieza lo que se ve */
+    view_get_point(w->view, &page, NULL, &y);
+    marks_add(w, page, y + 18);
+}
 
 static void
 a_last(GtkAction *a, DogWindow *w)
@@ -380,8 +398,10 @@ static void
 a_quit(GtkAction *a, DogWindow *w)
 {
     GList *l, *copy = g_list_copy(windows);
+    /* una por una: si en alguna se cancela (marcadores sin guardar), se para */
     for (l = copy; l; l = l->next)
-        gtk_widget_destroy(((DogWindow *)l->data)->win);
+        if (!dog_window_close(l->data))
+            break;
     g_list_free(copy);
 }
 
@@ -456,6 +476,7 @@ static const GtkActionEntry entries[] = {
     { "FileMenu", NULL, N_("_File"), NULL, NULL, NULL },
     { "ViewMenu", NULL, N_("_View"), NULL, NULL, NULL },
     { "GoMenu",   NULL, N_("_Go"), NULL, NULL, NULL },
+    { "MarksMenu", NULL, N_("_Bookmarks"), NULL, NULL, NULL },
     { "HelpMenu", NULL, N_("_Help"), NULL, NULL, NULL },
 
     { "Open",     GTK_STOCK_OPEN,    N_("_Open…"),   "<control>O", N_("Open a PDF (each one in its own window)"), G_CALLBACK(a_open) },
@@ -475,6 +496,12 @@ static const GtkActionEntry entries[] = {
     { "Back",      GTK_STOCK_GO_BACK,   N_("_Back"),          "<alt>Left", N_("Back to where you were before the jump"), G_CALLBACK(a_back) },
     { "Forward",   GTK_STOCK_GO_FORWARD, N_("_Forward"),      "<alt>Right", NULL, G_CALLBACK(a_forward) },
 
+    { "AddMark",     DOG_STOCK_BOOKMARK, N_("_Add Bookmark…"), "<control>D", N_("A bookmark with a text where this screen begins (right click: in another place)"), G_CALLBACK(a_add_mark) },
+    { "ManageMarks", GTK_STOCK_INDEX,    N_("_Manage Bookmarks…"), "<control>B", N_("Go to, rename or remove the bookmarks"), G_CALLBACK(a_manage_marks) },
+    { "PrevMark",    GTK_STOCK_GO_UP,    N_("_Previous Bookmark"), "<alt>Up", NULL, G_CALLBACK(a_prev_mark) },
+    { "NextMark",    GTK_STOCK_GO_DOWN,  N_("_Next Bookmark"), "<alt>Down", NULL, G_CALLBACK(a_next_mark) },
+    { "SaveMarks",   GTK_STOCK_SAVE,     N_("_Save Bookmarks"), "<control>S", N_("Save the bookmarks (in DogReader, not in the PDF)"), G_CALLBACK(a_save_marks) },
+
     { "Shortcuts", NULL,             N_("_Keyboard Shortcuts"), "F1", NULL, G_CALLBACK(a_shortcuts) },
     { "About",     GTK_STOCK_ABOUT,  N_("_About"), NULL, NULL, G_CALLBACK(a_about) },
 };
@@ -490,7 +517,7 @@ static const GtkToggleActionEntry toggles[] = {
 /* los que van solo en la barra compacta (en la normal, solo los de un
  * clic que más se usan) */
 static const char *compact_only[] = {
-    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Fullscreen", NULL
+    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Fullscreen", "ManageMarks", NULL
 };
 
 static const char *ui_xml =
@@ -498,6 +525,7 @@ static const char *ui_xml =
 " <menubar name='Menu'>"
 "  <menu action='FileMenu'>"
 "   <menuitem action='Open'/><menuitem action='Reload'/>"
+"   <separator/><menuitem action='SaveMarks'/>"
 "   <separator/><menuitem action='Close'/><menuitem action='Quit'/>"
 "  </menu>"
 "  <menu action='ViewMenu'>"
@@ -512,6 +540,11 @@ static const char *ui_xml =
 "   <separator/><menuitem action='GoTo'/>"
 "   <separator/><menuitem action='Back'/><menuitem action='Forward'/>"
 "  </menu>"
+"  <menu action='MarksMenu'>"
+"   <menuitem action='AddMark'/><menuitem action='ManageMarks'/>"
+"   <separator/><menuitem action='PrevMark'/><menuitem action='NextMark'/>"
+"   <separator/><placeholder name='MarksHere'/>"
+"  </menu>"
 "  <menu action='HelpMenu'><menuitem action='Shortcuts'/><menuitem action='About'/></menu>"
 " </menubar>"
 " <toolbar name='Toolbar'>"
@@ -525,6 +558,7 @@ static const char *ui_xml =
 "  <toolitem action='ZoomOut'/><toolitem action='ZoomIn'/><toolitem action='ZoomReal'/>"
 "  <toolitem action='FitWidth'/><toolitem action='FitPage'/><toolitem action='Dual'/>"
 "  <toolitem action='Fullscreen'/>"
+"  <separator/><toolitem action='AddMark'/><toolitem action='ManageMarks'/>"
 " </toolbar>"
 "</ui>";
 
@@ -694,6 +728,100 @@ on_configure(GtkWidget *win, GdkEventConfigure *ev, DogWindow *w)
     return FALSE;
 }
 
+/* Cerrar la ventana, si no hay marcadores sin guardar o se contestó */
+gboolean
+dog_window_close(DogWindow *w)
+{
+    if (!marks_ask_save(w))
+        return FALSE;
+    gtk_widget_destroy(w->win);
+    return TRUE;
+}
+
+static gboolean
+on_delete(GtkWidget *win, GdkEvent *ev, DogWindow *w)
+{
+    return !marks_ask_save(w);   /* TRUE: no se cierra */
+}
+
+/* ---- clic derecho en la página --------------------------------------- */
+
+typedef struct {
+    DogWindow *w;
+    int        page, mark;
+    double     y;
+} MenuCtx;
+
+static void
+m_add(GtkMenuItem *mi, MenuCtx *c)
+{
+    marks_add(c->w, c->page, c->y);
+}
+
+static void
+m_edit(GtkMenuItem *mi, MenuCtx *c)
+{
+    marks_edit(c->w, c->mark);
+}
+
+static void
+m_remove(GtkMenuItem *mi, MenuCtx *c)
+{
+    marks_remove(c->w, c->mark);
+}
+
+static GtkWidget *
+menu_item(GtkWidget *menu, const char *stock, const char *label, const char *accel,
+          GCallback cb, MenuCtx *c)
+{
+    GtkWidget *mi = gtk_image_menu_item_new_with_mnemonic(label);
+
+    if (stock)
+        gtk_image_menu_item_set_image(GTK_IMAGE_MENU_ITEM(mi),
+                                      gtk_image_new_from_stock(stock, GTK_ICON_SIZE_MENU));
+    if (accel) {   /* solo para que se vea la tecla */
+        guint           key;
+        GdkModifierType mods;
+        gtk_accelerator_parse(accel, &key, &mods);
+        if (key) {
+            GtkWidget *l = gtk_bin_get_child(GTK_BIN(mi));
+            if (GTK_IS_ACCEL_LABEL(l)) {
+                GtkAccelGroup *ag = gtk_accel_group_new();
+                gtk_widget_add_accelerator(mi, "activate", ag, key, mods, GTK_ACCEL_VISIBLE);
+                g_object_unref(ag);
+            }
+        }
+    }
+    g_signal_connect(mi, "activate", cb, c);
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu), mi);
+    return mi;
+}
+
+static void
+on_page_menu(GdkEventButton *ev, int page, double y, int mark, gpointer data)
+{
+    DogWindow *w = data;
+    GtkWidget *menu = gtk_menu_new();
+    MenuCtx   *c = g_new(MenuCtx, 1);
+
+    c->w = w;
+    c->page = page;
+    c->y = y;
+    c->mark = mark;
+    g_object_set_data_full(G_OBJECT(menu), "ctx", c, g_free);
+    if (mark >= 0) {
+        menu_item(menu, GTK_STOCK_EDIT, _("_Edit Bookmark…"), NULL, G_CALLBACK(m_edit), c);
+        menu_item(menu, GTK_STOCK_REMOVE, _("_Remove Bookmark"), NULL, G_CALLBACK(m_remove), c);
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
+    }
+    menu_item(menu, DOG_STOCK_BOOKMARK, _("_Add Bookmark Here…"), NULL, G_CALLBACK(m_add), c);
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
+    gtk_container_add(GTK_CONTAINER(menu), gtk_action_create_menu_item(act(w, "ManageMarks")));
+    g_signal_connect(menu, "selection-done", G_CALLBACK(gtk_widget_destroy), NULL);
+    gtk_widget_show_all(menu);
+    gtk_menu_popup(GTK_MENU(menu), NULL, NULL, NULL, NULL, ev->button, ev->time);
+}
+
 static void
 on_destroy(GtkWidget *win, DogWindow *w)
 {
@@ -704,6 +832,7 @@ on_destroy(GtkWidget *win, DogWindow *w)
         g_file_monitor_cancel(w->monitor);
         g_object_unref(w->monitor);
     }
+    marks_free(w);
     view_free(w->view);
     if (w->doc)
         doc_unref(w->doc);
@@ -742,12 +871,14 @@ dog_window_new(void)
     g_object_set(act(w, "ZoomIn"), "short-label", _("Zoom In"), NULL);
     g_object_set(act(w, "ZoomOut"), "short-label", _("Zoom Out"), NULL);
     g_object_set(act(w, "FitWidth"), "short-label", _("Width"), NULL);
-    g_object_set(act(w, "FitPage"), "short-label", _("Page"), NULL);
+    g_object_set(act(w, "FitPage"), "short-label", _("Height"), NULL);
     g_object_set(act(w, "Dual"), "short-label", _("Dual"), NULL);
     g_object_set(act(w, "Open"), "short-label", _("Open"), NULL);
     g_object_set(act(w, "ZoomReal"), "short-label", _("100 %"), NULL);
     g_object_set(act(w, "FirstPage"), "short-label", _("First"), NULL);
     g_object_set(act(w, "LastPage"), "short-label", _("Last"), NULL);
+    g_object_set(act(w, "AddMark"), "short-label", _("Bookmark"), NULL);
+    g_object_set(act(w, "ManageMarks"), "short-label", _("Bookmarks"), NULL);
 
     w->ui = gtk_ui_manager_new();
     gtk_ui_manager_insert_action_group(w->ui, w->ag, 0);
@@ -778,6 +909,8 @@ dog_window_new(void)
 
     w->view = view_new();
     view_set_changed_cb(w->view, G_CALLBACK(on_view_changed), w);
+    view_set_menu_cb(w->view, on_page_menu, w);
+    marks_init(w);
     gtk_drag_dest_set(view_area(w->view), GTK_DEST_DEFAULT_ALL, drop, 1, GDK_ACTION_COPY);
     g_signal_connect(view_area(w->view), "drag-data-received", G_CALLBACK(on_drop), w);
 
@@ -811,6 +944,7 @@ dog_window_new(void)
     g_signal_connect(w->win, "key-press-event", G_CALLBACK(on_key_press), w);
     g_signal_connect(w->win, "configure-event", G_CALLBACK(on_configure), w);
     g_signal_connect(w->win, "window-state-event", G_CALLBACK(on_window_state), w);
+    g_signal_connect(w->win, "delete-event", G_CALLBACK(on_delete), w);
     g_signal_connect(w->win, "destroy", G_CALLBACK(on_destroy), w);
 
     syncing = TRUE;

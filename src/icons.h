@@ -5,5 +5,6 @@
 #define DOG_STOCK_FIT_WIDTH "dogreader-fit-width"
 #define DOG_STOCK_FIT_PAGE  "dogreader-fit-page"
 #define DOG_STOCK_DUAL      "dogreader-dual"
+#define DOG_STOCK_BOOKMARK  "dogreader-bookmark"
 
 #endif

@@ -41,8 +41,9 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapa 1 de 6.** Abrir, mostrar, scroll fluido, zoom,
-ajustar al ancho o al alto y doble página. El panel lateral, buscar,
+**Versión 0.1.0: etapa 1 de 6, más los marcadores.** Abrir, mostrar,
+scroll fluido, zoom, ajustar al ancho o al alto, doble página y marcadores
+con texto. El panel lateral, buscar,
 copiar texto, imprimir, los formularios y los comentarios vienen en las
 etapas siguientes (ver [Plan](#plan)).
 
@@ -92,6 +93,28 @@ etapas siguientes (ver [Plan](#plan)).
   por ejemplo) llevan a su página; los de internet se abren en el
   navegador. **Atrás** y **Adelante** (*Alt+←*, *Alt+→* y los botones
   laterales del mouse) vuelven a donde estabas antes de un salto.
+- **Marcadores con texto**, para volver a una parte del documento
+  («Segunda ley de Newton», «Ejercicio 4: revisar unidades»):
+  - *Ctrl+D* (o el botón *Marcador*) agrega uno donde empieza lo que se
+    ve, y el **clic derecho** sobre la página, justo a esa altura. Se
+    escribe el texto y listo.
+  - Cada marcador es una **cinta roja** en el margen de la página; con el
+    mouse encima se ve su texto. Clic derecho sobre la cinta: cambiarlo o
+    quitarlo.
+  - Están en el menú *Marcadores* (pág. 7 — Ley de Hooke…), y
+    *Alt+↓*/*Alt+↑* van al siguiente o al anterior.
+  - *Administrar marcadores* (*Ctrl+B*): la lista, para ir (*Enter*),
+    cambiar el texto (*F2*, o escribiendo en la lista) o quitar (*Supr*).
+  - **No se guardan en el PDF, sino en DogReader**
+    (`~/.config/dogreader/marcadores.ini`): el archivo no se modifica, así
+    sirve con los PDF de solo lectura, los que te mandan y los que se
+    vuelven a generar (un LaTeX recompilado conserva sus marcadores).
+    Cada documento va con su ruta y una «huella» (tamaño y md5 del
+    principio): si el PDF se mueve o se renombra, sus marcadores lo
+    encuentran igual.
+  - Se guardan con *Ctrl+S* (*Archivo → Guardar los marcadores*). Al
+    cerrar la ventana (o salir con *Ctrl+Q*), si hay cambios sin guardar,
+    pregunta: *Guardar*, *No guardar* o *Cancelar*.
 - **Recuerda dónde quedaste** en cada documento: la página, el zoom, el
   ajuste y la doble página (`~/.config/dogreader/historial.ini`, los
   últimos 300).
@@ -109,6 +132,8 @@ etapas siguientes (ver [Plan](#plan)).
 - **Archivos de más de 2 GB** también en 32 bits (`-D_FILE_OFFSET_BITS=64`).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
+
+<p align="center"><img src="data/screenshots/marcadores.png" alt="El menú Marcadores y la cinta de un marcador en la página" width="640"></p>
 
 <p align="center"><img src="data/screenshots/doble.png" alt="Doble página, ajustada al alto" width="640"></p>
 
@@ -188,8 +213,8 @@ Si se instaló como paquete de Slackware, `uninstall.sh` usa `removepkg`
 (también se puede correr `removepkg dogreader` directamente). Si se instaló
 a mano: `sudo make uninstall`, con el mismo `PREFIX`.
 
-`--purge` borra `~/.config/dogreader` (las preferencias y en qué página
-quedó cada documento). Tus PDF no se tocan.
+`--purge` borra `~/.config/dogreader` (las preferencias, en qué página
+quedó cada documento y los marcadores). Tus PDF no se tocan.
 
 ## Idiomas
 
@@ -234,6 +259,8 @@ y los `.po`.
 | `Ctrl+G` | Ir a la página… | `Alt+←` / `Alt+→` | Atrás / adelante |
 | `RePág` / `AvPág`, `Espacio` | Una pantalla arriba / abajo | `Inicio` / `Fin` | Principio / final |
 | `←` / `→` | Página anterior / siguiente (si entra a lo ancho) | `Mayús+rueda` | De costado |
+| `Ctrl+D`, clic derecho | Agregar un marcador | `Ctrl+B` | Administrar marcadores |
+| `Alt+↓` / `Alt+↑` | Marcador siguiente / anterior | `Ctrl+S` | Guardar los marcadores |
 | `Ctrl+Alt+H` | Barra de herramientas compacta | `F1` | Atajos de teclado |
 
 ## Uso
@@ -249,14 +276,16 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
 1. ~~Ventana, abrir, mostrar, scroll fluido (hilo aparte, caché de lo
    visible y las vecinas, primero en baja resolución), zoom, ajustar al
    ancho y al alto, doble página~~ ✔
-2. Panel lateral izquierdo con el índice (capítulos) y las páginas en
-   miniatura; buscar texto; seleccionar y copiar texto
+2. Panel lateral izquierdo con el índice (capítulos), las páginas en
+   miniatura y los marcadores; buscar texto; seleccionar y copiar texto
 3. Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)
 4. Completar formularios PDF y guardarlos
 5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
    resaltado, subrayado, tachado, rectángulo y círculo), guardados en el
    mismo PDF, para corregir escritos escaneados y exámenes
 6. Pulido, atajos de teclado (*F1*) y README
+
+Fuera de plan, ya hechos: ~~marcadores con texto, guardados en DogReader~~ ✔
 
 ## Estructura
 
@@ -274,7 +303,10 @@ src/view.c      la vista: disposición de las páginas, scroll, zoom, ajustes,
 src/render.c    el hilo que dibuja las páginas: cola con prioridades,
                 descarte de lo que ya no se ve
 src/doc.c       el documento abierto (poppler), compartido con el hilo
-src/icons.c     íconos propios dibujados con cairo (ajustes, doble página)
+src/marks.c     marcadores: agregar, cambiar, quitar, el menú, Administrar
+                marcadores y guardarlos en marcadores.ini (con la huella)
+src/icons.c     íconos propios dibujados con cairo (ajustes, doble página,
+                marcador)
 src/shortcuts.c Ayuda → Atajos de teclado, armada desde los menús
 src/tbstyle.c   barra de herramientas normal o compacta (igual en la familia)
 src/prefs.c     preferencias y en qué página quedó cada documento
