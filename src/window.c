@@ -1,0 +1,825 @@
+/* window.c - una ventana por documento: menú, barra de herramientas,
+ * la vista y la barra de estado
+ *
+ * Copyright (C) 2026 Santiago Roland Alvarez (@asterismo)
+ * Licencia: GNU GPL v3 o posterior. Ver COPYING.
+ */
+#include <string.h>
+#include "dogreader.h"
+#include "icons.h"
+#include "tbstyle.h"
+
+static GList *windows;
+
+int
+dog_window_count(void)
+{
+    return g_list_length(windows);
+}
+
+static GtkAction *
+act(DogWindow *w, const char *name)
+{
+    return gtk_action_group_get_action(w->ag, name);
+}
+
+static gboolean syncing;   /* mientras se ponen los toggles desde el código */
+
+/* ---- estado de los controles ----------------------------------------- */
+
+static void
+set_title(DogWindow *w)
+{
+    char *t;
+
+    if (w->doc)
+        t = g_strdup_printf("%s — %s", w->doc->title, DOG_NAME);
+    else
+        t = g_strdup(DOG_NAME);
+    gtk_window_set_title(GTK_WINDOW(w->win), t);
+    g_free(t);
+}
+
+static void
+update_actions(DogWindow *w)
+{
+    static const char *need_doc[] = {
+        "Reload", "Close", "ZoomIn", "ZoomOut", "ZoomReal", "FitWidth", "FitPage", "Dual",
+        "PrevPage", "NextPage", "FirstPage", "LastPage", "GoTo", NULL
+    };
+    gboolean has = w->doc != NULL;
+    int      i, page = has ? view_page(w->view) : 0;
+
+    for (i = 0; need_doc[i]; i++)
+        gtk_action_set_sensitive(act(w, need_doc[i]), has);
+    if (has) {
+        gtk_action_set_sensitive(act(w, "PrevPage"), page > 0);
+        gtk_action_set_sensitive(act(w, "FirstPage"), page > 0);
+        gtk_action_set_sensitive(act(w, "NextPage"), page < w->doc->n_pages - 1);
+        gtk_action_set_sensitive(act(w, "LastPage"), page < w->doc->n_pages - 1);
+        gtk_action_set_sensitive(act(w, "ZoomIn"), view_zoom(w->view) < 7.99);
+        gtk_action_set_sensitive(act(w, "ZoomOut"), view_zoom(w->view) > .101);
+    }
+    gtk_action_set_sensitive(act(w, "Back"), view_can_history(w->view, -1));
+    gtk_action_set_sensitive(act(w, "Forward"), view_can_history(w->view, 1));
+    gtk_widget_set_sensitive(w->page_entry, has);
+}
+
+static void
+on_view_changed(DogView *v, DogWindow *w)
+{
+    char *s;
+
+    if (!w->doc) {
+        gtk_entry_set_text(GTK_ENTRY(w->page_entry), "");
+        gtk_label_set_text(GTK_LABEL(w->page_total), "");
+        gtk_label_set_text(GTK_LABEL(w->page_label), "");
+        gtk_label_set_text(GTK_LABEL(w->zoom_label), "");
+        gtk_label_set_text(GTK_LABEL(w->file_label), "");
+        update_actions(w);
+        return;
+    }
+    if (!gtk_widget_has_focus(w->page_entry)) {
+        char *label = doc_page_label(w->doc, view_page(v));
+        gtk_entry_set_text(GTK_ENTRY(w->page_entry), label);
+        g_free(label);
+    }
+    s = g_strdup_printf(_("of %d"), w->doc->n_pages);
+    gtk_label_set_text(GTK_LABEL(w->page_total), s);
+    g_free(s);
+    s = g_strdup_printf(_("Page %d of %d"), view_page(v) + 1, w->doc->n_pages);
+    gtk_label_set_text(GTK_LABEL(w->page_label), s);
+    g_free(s);
+    s = g_strdup_printf("%.0f %%", view_zoom(v) * 100);
+    gtk_label_set_text(GTK_LABEL(w->zoom_label), s);
+    g_free(s);
+
+    syncing = TRUE;
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "FitWidth")), view_fit(v) == FIT_WIDTH);
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "FitPage")), view_fit(v) == FIT_PAGE);
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Dual")), view_dual(v));
+    syncing = FALSE;
+    update_actions(w);
+}
+
+/* ---- abrir ----------------------------------------------------------- */
+
+static char *
+ask_password(DogWindow *w, const char *name, gboolean again)
+{
+    GtkWidget *d, *box, *label, *entry;
+    char      *msg, *pass = NULL;
+
+    d = gtk_dialog_new_with_buttons(_("Password"), GTK_WINDOW(w->win), GTK_DIALOG_MODAL,
+                                    GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+                                    GTK_STOCK_OPEN, GTK_RESPONSE_OK, NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_OK);
+    box = gtk_vbox_new(FALSE, 8);
+    gtk_container_set_border_width(GTK_CONTAINER(box), 10);
+    msg = g_markup_printf_escaped(again ? _("The password is wrong. Try again:")
+                                        : _("«<b>%s</b>» is protected with a password:"), name);
+    label = gtk_label_new(NULL);
+    gtk_label_set_markup(GTK_LABEL(label), msg);
+    gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+    g_free(msg);
+    entry = gtk_entry_new();
+    gtk_entry_set_visibility(GTK_ENTRY(entry), FALSE);
+    gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
+    gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), entry, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(d)->vbox), box, TRUE, TRUE, 0);
+    gtk_widget_show_all(d);
+    if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_OK)
+        pass = g_strdup(gtk_entry_get_text(GTK_ENTRY(entry)));
+    gtk_widget_destroy(d);
+    return pass;
+}
+
+static void
+error_dialog(GtkWindow *parent, const char *primary, const char *secondary)
+{
+    GtkWidget *d = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
+                                          GTK_BUTTONS_CLOSE, "%s", primary);
+    if (secondary)
+        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", secondary);
+    gtk_dialog_run(GTK_DIALOG(d));
+    gtk_widget_destroy(d);
+}
+
+static void save_place(DogWindow *w);
+static void watch_file(DogWindow *w);
+
+static void
+set_doc(DogWindow *w, DogDoc *doc)
+{
+    if (w->doc)
+        doc_unref(w->doc);
+    w->doc = doc;
+    view_set_doc(w->view, doc);
+    if (doc) {
+        char *name = g_filename_display_basename(doc->path);
+        gtk_label_set_text(GTK_LABEL(w->file_label), name);
+        g_free(name);
+    }
+    set_title(w);
+    watch_file(w);
+    on_view_changed(w->view, w);
+}
+
+gboolean
+dog_window_open(DogWindow *w, const char *path)
+{
+    GError  *err = NULL;
+    DogDoc  *doc;
+    char    *pass = NULL, *name = g_filename_display_basename(path);
+    gboolean again = FALSE;
+    int      page;
+    double   zoom;
+    DogFit   fit;
+    gboolean dual;
+
+    for (;;) {
+        doc = doc_open(path, pass, &err);
+        if (doc || !g_error_matches(err, POPPLER_ERROR, POPPLER_ERROR_ENCRYPTED))
+            break;
+        g_clear_error(&err);
+        g_free(pass);
+        pass = ask_password(w, name, again);
+        again = TRUE;
+        if (!pass)
+            break;
+    }
+    g_free(pass);
+    if (!doc) {
+        if (err) {
+            char *msg = g_strdup_printf(_("Could not open «%s»"), name);
+            error_dialog(GTK_WINDOW(w->win), msg, err->message);
+            g_free(msg);
+            g_error_free(err);
+        }
+        g_free(name);
+        return FALSE;
+    }
+    g_free(name);
+    if (w->doc)
+        save_place(w);
+    /* cómo se estaba leyendo la última vez */
+    if (history_get(doc->path, &page, &zoom, &fit, &dual)) {
+        view_set_dual(w->view, dual);
+        if (fit == FIT_NONE)
+            view_set_zoom(w->view, zoom);
+        else
+            view_set_fit(w->view, fit);
+    } else {
+        page = 0;
+        view_set_dual(w->view, prefs.dual);
+        if (prefs.fit == FIT_NONE)
+            view_set_zoom(w->view, prefs.zoom);
+        else
+            view_set_fit(w->view, prefs.fit);
+    }
+    set_doc(w, doc);
+    if (page > 0 && page < doc->n_pages)
+        view_go_page(w->view, page);
+    gtk_widget_grab_focus(view_area(w->view));
+    return TRUE;
+}
+
+void
+dog_open_file(DogWindow *from, const char *path)
+{
+    DogWindow *w = from && !from->doc ? from : dog_window_new();
+
+    gtk_widget_show(w->win);
+    if (!dog_window_open(w, path) && w != from && !w->doc)
+        gtk_widget_destroy(w->win);
+}
+
+/* ---- recargar cuando el archivo cambia ------------------------------- */
+
+static void
+reload(DogWindow *w, gboolean quiet)
+{
+    GError *err = NULL;
+    DogDoc *doc;
+    int     page;
+    double  x, y;
+
+    if (!w->doc)
+        return;
+    doc = doc_open(w->doc->path, w->doc->password, &err);
+    if (!doc) {
+        /* a medio escribir (LaTeX compilando…): queda el que estaba */
+        if (!quiet) {
+            char *name = g_filename_display_basename(w->doc->path);
+            char *msg = g_strdup_printf(_("Could not reload «%s»"), name);
+            error_dialog(GTK_WINDOW(w->win), msg, err ? err->message : NULL);
+            g_free(msg);
+            g_free(name);
+        }
+        g_clear_error(&err);
+        return;
+    }
+    view_get_point(w->view, &page, &x, &y);
+    set_doc(w, doc);
+    view_go_point(w->view, page, x, y);
+}
+
+static gboolean
+reload_later(gpointer data)
+{
+    DogWindow *w = data;
+    w->reload_id = 0;
+    reload(w, TRUE);
+    return FALSE;
+}
+
+static void
+on_file_changed(GFileMonitor *m, GFile *f, GFile *other, GFileMonitorEvent ev, DogWindow *w)
+{
+    if (ev != G_FILE_MONITOR_EVENT_CHANGES_DONE_HINT && ev != G_FILE_MONITOR_EVENT_CREATED &&
+        ev != G_FILE_MONITOR_EVENT_CHANGED)
+        return;
+    /* se espera a que el otro programa termine de escribir */
+    if (w->reload_id)
+        g_source_remove(w->reload_id);
+    w->reload_id = g_timeout_add(700, reload_later, w);
+}
+
+static void
+watch_file(DogWindow *w)
+{
+    GFile *f;
+
+    if (w->monitor) {
+        g_file_monitor_cancel(w->monitor);
+        g_object_unref(w->monitor);
+        w->monitor = NULL;
+    }
+    if (!w->doc)
+        return;
+    f = g_file_new_for_path(w->doc->path);
+    w->monitor = g_file_monitor_file(f, G_FILE_MONITOR_NONE, NULL, NULL);
+    if (w->monitor)
+        g_signal_connect(w->monitor, "changed", G_CALLBACK(on_file_changed), w);
+    g_object_unref(f);
+}
+
+/* ---- acciones -------------------------------------------------------- */
+
+static void
+a_open(GtkAction *a, DogWindow *w)
+{
+    GtkWidget     *d;
+    GtkFileFilter *f;
+    GSList        *files, *l;
+
+    d = gtk_file_chooser_dialog_new(_("Open PDF"), GTK_WINDOW(w->win), GTK_FILE_CHOOSER_ACTION_OPEN,
+                                    GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+                                    GTK_STOCK_OPEN, GTK_RESPONSE_ACCEPT, NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+    gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(d), TRUE);
+    f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("PDF documents"));
+    gtk_file_filter_add_mime_type(f, "application/pdf");
+    gtk_file_filter_add_pattern(f, "*.pdf");
+    gtk_file_filter_add_pattern(f, "*.PDF");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("All files"));
+    gtk_file_filter_add_pattern(f, "*");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    if (w->doc) {
+        char *dir = g_path_get_dirname(w->doc->path);
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d), dir);
+        g_free(dir);
+    } else
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d),
+                                            prefs.last_dir ? prefs.last_dir : g_get_home_dir());
+    if (gtk_dialog_run(GTK_DIALOG(d)) != GTK_RESPONSE_ACCEPT) {
+        gtk_widget_destroy(d);
+        return;
+    }
+    g_free(prefs.last_dir);
+    prefs.last_dir = gtk_file_chooser_get_current_folder(GTK_FILE_CHOOSER(d));
+    files = gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(d));
+    gtk_widget_destroy(d);
+    /* cada documento en su ventana; el primero en esta, si está vacía */
+    for (l = files; l; l = l->next)
+        dog_open_file(w, l->data);
+    g_slist_free_full(files, g_free);
+    prefs_save();
+}
+
+static void a_reload(GtkAction *a, DogWindow *w)   { reload(w, FALSE); }
+static void a_close(GtkAction *a, DogWindow *w)    { gtk_widget_destroy(w->win); }
+static void a_zoom_in(GtkAction *a, DogWindow *w)  { view_zoom_step(w->view, 1); }
+static void a_zoom_out(GtkAction *a, DogWindow *w) { view_zoom_step(w->view, -1); }
+static void a_zoom_real(GtkAction *a, DogWindow *w) { view_set_zoom(w->view, 1.0); }
+static void a_prev(GtkAction *a, DogWindow *w)     { view_scroll_pages(w->view, -1); }
+static void a_next(GtkAction *a, DogWindow *w)     { view_scroll_pages(w->view, 1); }
+static void a_first(GtkAction *a, DogWindow *w)    { view_jump(w->view, 0); }
+static void a_back(GtkAction *a, DogWindow *w)     { view_history(w->view, -1); }
+static void a_forward(GtkAction *a, DogWindow *w)  { view_history(w->view, 1); }
+static void a_shortcuts(GtkAction *a, DogWindow *w) { shortcuts_show(w); }
+
+static void
+a_last(GtkAction *a, DogWindow *w)
+{
+    if (w->doc)
+        view_jump(w->view, w->doc->n_pages - 1);
+}
+
+static void
+a_goto(GtkAction *a, DogWindow *w)
+{
+    gtk_widget_grab_focus(w->page_entry);
+}
+
+static void
+a_quit(GtkAction *a, DogWindow *w)
+{
+    GList *l, *copy = g_list_copy(windows);
+    for (l = copy; l; l = l->next)
+        gtk_widget_destroy(((DogWindow *)l->data)->win);
+    g_list_free(copy);
+}
+
+static void
+a_fit_width(GtkToggleAction *a, DogWindow *w)
+{
+    if (syncing)
+        return;
+    if (gtk_toggle_action_get_active(a))
+        view_set_fit(w->view, FIT_WIDTH);
+    else if (view_fit(w->view) == FIT_WIDTH)
+        view_set_fit(w->view, FIT_NONE);
+    prefs.fit = view_fit(w->view);
+}
+
+static void
+a_fit_page(GtkToggleAction *a, DogWindow *w)
+{
+    if (syncing)
+        return;
+    if (gtk_toggle_action_get_active(a))
+        view_set_fit(w->view, FIT_PAGE);
+    else if (view_fit(w->view) == FIT_PAGE)
+        view_set_fit(w->view, FIT_NONE);
+    prefs.fit = view_fit(w->view);
+}
+
+static void
+a_dual(GtkToggleAction *a, DogWindow *w)
+{
+    if (syncing)
+        return;
+    view_set_dual(w->view, gtk_toggle_action_get_active(a));
+    prefs.dual = view_dual(w->view);
+}
+
+static void
+a_fullscreen(GtkToggleAction *a, DogWindow *w)
+{
+    if (gtk_toggle_action_get_active(a))
+        gtk_window_fullscreen(GTK_WINDOW(w->win));
+    else
+        gtk_window_unfullscreen(GTK_WINDOW(w->win));
+}
+
+static void
+a_about(GtkAction *a, DogWindow *w)
+{
+    /* toda la información en el recuadro principal, igual en toda la
+     * familia: sin botones de créditos ni de licencia */
+    char *info = g_strdup_printf("%s\n%s", "Copyright © 2026 Santiago Roland Alvarez (@asterismo)",
+                                 _("License: GNU GPL version 3 or later"));
+    /* el logo grande (el animal con su objeto), no el ícono de la ventana */
+    GdkPixbuf *logo = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "dogreader-logo",
+                                               128, 0, NULL);
+    gtk_show_about_dialog(GTK_WINDOW(w->win),
+        "program-name", DOG_NAME,
+        "version", DOG_VERSION,
+        "logo", logo,
+        "comments", _("The dog keeps your place.\n"
+                      "A lightweight PDF reader in GTK2."),
+        "copyright", info,
+        "website", "https://github.com/asterismo",
+        "website-label", "github.com/asterismo",
+        NULL);
+    if (logo)
+        g_object_unref(logo);
+    g_free(info);
+}
+
+static const GtkActionEntry entries[] = {
+    { "FileMenu", NULL, N_("_File"), NULL, NULL, NULL },
+    { "ViewMenu", NULL, N_("_View"), NULL, NULL, NULL },
+    { "GoMenu",   NULL, N_("_Go"), NULL, NULL, NULL },
+    { "HelpMenu", NULL, N_("_Help"), NULL, NULL, NULL },
+
+    { "Open",     GTK_STOCK_OPEN,    N_("_Open…"),   "<control>O", N_("Open a PDF (each one in its own window)"), G_CALLBACK(a_open) },
+    { "Reload",   GTK_STOCK_REFRESH, N_("_Reload"),  "F5", N_("Read the file again"), G_CALLBACK(a_reload) },
+    { "Close",    GTK_STOCK_CLOSE,   N_("_Close"),   "<control>W", NULL, G_CALLBACK(a_close) },
+    { "Quit",     GTK_STOCK_QUIT,    N_("_Quit"),    "<control>Q", N_("Close every window"), G_CALLBACK(a_quit) },
+
+    { "ZoomIn",   GTK_STOCK_ZOOM_IN,  N_("Zoom _In"),   "<control>plus", N_("Zoom in"), G_CALLBACK(a_zoom_in) },
+    { "ZoomOut",  GTK_STOCK_ZOOM_OUT, N_("Zoom _Out"),  "<control>minus", N_("Zoom out"), G_CALLBACK(a_zoom_out) },
+    { "ZoomReal", GTK_STOCK_ZOOM_100, N_("_Actual Size"), "<control>0", N_("The real size of the paper"), G_CALLBACK(a_zoom_real) },
+
+    { "PrevPage",  GTK_STOCK_GO_UP,     N_("_Previous Page"), "<control>Page_Up", N_("Go to the previous page"), G_CALLBACK(a_prev) },
+    { "NextPage",  GTK_STOCK_GO_DOWN,   N_("_Next Page"),     "<control>Page_Down", N_("Go to the next page"), G_CALLBACK(a_next) },
+    { "FirstPage", GTK_STOCK_GOTO_TOP,  N_("_First Page"),    "<control>Home", NULL, G_CALLBACK(a_first) },
+    { "LastPage",  GTK_STOCK_GOTO_BOTTOM, N_("_Last Page"),   "<control>End", NULL, G_CALLBACK(a_last) },
+    { "GoTo",      GTK_STOCK_JUMP_TO,   N_("_Go to Page…"),   "<control>G", N_("Type the page number"), G_CALLBACK(a_goto) },
+    { "Back",      GTK_STOCK_GO_BACK,   N_("_Back"),          "<alt>Left", N_("Back to where you were before the jump"), G_CALLBACK(a_back) },
+    { "Forward",   GTK_STOCK_GO_FORWARD, N_("_Forward"),      "<alt>Right", NULL, G_CALLBACK(a_forward) },
+
+    { "Shortcuts", NULL,             N_("_Keyboard Shortcuts"), "F1", NULL, G_CALLBACK(a_shortcuts) },
+    { "About",     GTK_STOCK_ABOUT,  N_("_About"), NULL, NULL, G_CALLBACK(a_about) },
+};
+
+static const GtkToggleActionEntry toggles[] = {
+    { "FitWidth", DOG_STOCK_FIT_WIDTH, N_("Fit _Width"), "<control>2", N_("The page as wide as the window"), G_CALLBACK(a_fit_width), FALSE },
+    { "FitPage",  DOG_STOCK_FIT_PAGE,  N_("Fit _Page"),  "<control>1", N_("The whole page in the window, top to bottom"), G_CALLBACK(a_fit_page), FALSE },
+    { "Dual",     DOG_STOCK_DUAL,      N_("_Dual Page"), "<control>3", N_("Two pages side by side, like an open book"), G_CALLBACK(a_dual), FALSE },
+    { "Fullscreen", GTK_STOCK_FULLSCREEN, N_("_Full Screen"), "F11", NULL, G_CALLBACK(a_fullscreen), FALSE },
+    { "ToolbarCompact", NULL, N_("_Compact Toolbar"), TBSTYLE_ACCEL, N_("Only small icons in the toolbar, without the names"), NULL, FALSE },
+};
+
+/* los que van solo en la barra compacta (en la normal, solo los de un
+ * clic que más se usan) */
+static const char *compact_only[] = {
+    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Fullscreen", NULL
+};
+
+static const char *ui_xml =
+"<ui>"
+" <menubar name='Menu'>"
+"  <menu action='FileMenu'>"
+"   <menuitem action='Open'/><menuitem action='Reload'/>"
+"   <separator/><menuitem action='Close'/><menuitem action='Quit'/>"
+"  </menu>"
+"  <menu action='ViewMenu'>"
+"   <menuitem action='ZoomIn'/><menuitem action='ZoomOut'/><menuitem action='ZoomReal'/>"
+"   <separator/><menuitem action='FitPage'/><menuitem action='FitWidth'/>"
+"   <menuitem action='Dual'/>"
+"   <separator/><menuitem action='Fullscreen'/><menuitem action='ToolbarCompact'/>"
+"  </menu>"
+"  <menu action='GoMenu'>"
+"   <menuitem action='PrevPage'/><menuitem action='NextPage'/>"
+"   <menuitem action='FirstPage'/><menuitem action='LastPage'/>"
+"   <separator/><menuitem action='GoTo'/>"
+"   <separator/><menuitem action='Back'/><menuitem action='Forward'/>"
+"  </menu>"
+"  <menu action='HelpMenu'><menuitem action='Shortcuts'/><menuitem action='About'/></menu>"
+" </menubar>"
+" <toolbar name='Toolbar'>"
+"  <toolitem action='Open'/><toolitem action='Reload'/>"
+"  <separator/>"
+"  <toolitem action='Back'/><toolitem action='Forward'/>"
+"  <toolitem action='FirstPage'/><toolitem action='PrevPage'/>"
+"  <placeholder name='PageHere'/>"
+"  <toolitem action='NextPage'/><toolitem action='LastPage'/>"
+"  <separator/>"
+"  <toolitem action='ZoomOut'/><toolitem action='ZoomIn'/><toolitem action='ZoomReal'/>"
+"  <toolitem action='FitWidth'/><toolitem action='FitPage'/><toolitem action='Dual'/>"
+"  <toolitem action='Fullscreen'/>"
+" </toolbar>"
+"</ui>";
+
+/* ---- la barra: el cuadro de la página y los botones de la compacta --- */
+
+static void
+on_page_activate(GtkEntry *e, DogWindow *w)
+{
+    const char *t = gtk_entry_get_text(e);
+    char       *end;
+    long        n;
+    int         page;
+
+    if (!w->doc)
+        return;
+    page = doc_find_label(w->doc, t);
+    if (page < 0) {
+        n = strtol(t, &end, 10);
+        if (end != t && *end == '\0')
+            page = CLAMP((int)n, 1, w->doc->n_pages) - 1;
+    }
+    if (page >= 0)
+        view_jump(w->view, page);
+    gtk_widget_grab_focus(view_area(w->view));
+    on_view_changed(w->view, w);
+}
+
+static gboolean
+on_page_key(GtkWidget *e, GdkEventKey *ev, DogWindow *w)
+{
+    if (ev->keyval == GDK_Escape) {
+        gtk_widget_grab_focus(view_area(w->view));
+        on_view_changed(w->view, w);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static gboolean
+on_page_focus_out(GtkWidget *e, GdkEventFocus *ev, DogWindow *w)
+{
+    on_view_changed(w->view, w);
+    return FALSE;
+}
+
+static GtkToolItem *
+page_item(DogWindow *w)
+{
+    GtkToolItem *it = gtk_tool_item_new();
+    GtkWidget   *box = gtk_hbox_new(FALSE, 4), *al;
+
+    w->page_entry = gtk_entry_new();
+    gtk_entry_set_width_chars(GTK_ENTRY(w->page_entry), 5);
+    gtk_entry_set_alignment(GTK_ENTRY(w->page_entry), 1);
+    gtk_widget_set_tooltip_text(w->page_entry, _("Page: type a number and press Enter (Ctrl+G)"));
+    g_signal_connect(w->page_entry, "activate", G_CALLBACK(on_page_activate), w);
+    g_signal_connect(w->page_entry, "key-press-event", G_CALLBACK(on_page_key), w);
+    g_signal_connect(w->page_entry, "focus-out-event", G_CALLBACK(on_page_focus_out), w);
+    w->page_total = gtk_label_new("");
+    gtk_box_pack_start(GTK_BOX(box), w->page_entry, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), w->page_total, FALSE, FALSE, 0);
+    al = gtk_alignment_new(.5, .5, 0, 0);
+    gtk_alignment_set_padding(GTK_ALIGNMENT(al), 0, 0, 4, 4);
+    gtk_container_add(GTK_CONTAINER(al), box);
+    gtk_container_add(GTK_CONTAINER(it), al);
+    return it;
+}
+
+static void
+sync_compact(DogWindow *w)
+{
+    GSList *l;
+    for (l = w->compact_only; l; l = l->next)
+        gtk_widget_set_visible(GTK_WIDGET(l->data), tbstyle_compact());
+}
+
+static void
+on_compact_toggled(GtkToggleAction *a, DogWindow *w)
+{
+    sync_compact(w);
+}
+
+/* ---- arrastrar un PDF a la ventana ----------------------------------- */
+
+static void
+on_drop(GtkWidget *wid, GdkDragContext *ctx, int x, int y, GtkSelectionData *data,
+        guint info, guint time, DogWindow *w)
+{
+    char **uris = gtk_selection_data_get_uris(data);
+    int    i;
+
+    for (i = 0; uris && uris[i]; i++) {
+        char *path = g_filename_from_uri(uris[i], NULL, NULL);
+        if (path)
+            dog_open_file(w, path);
+        g_free(path);
+    }
+    g_strfreev(uris);
+    gtk_drag_finish(ctx, uris != NULL, FALSE, time);
+}
+
+/* ---- ventana --------------------------------------------------------- */
+
+static void
+save_place(DogWindow *w)
+{
+    if (!w->doc)
+        return;
+    history_set(w->doc->path, view_page(w->view), view_zoom(w->view), view_fit(w->view),
+                view_dual(w->view));
+}
+
+static gboolean
+on_key_press(GtkWidget *win, GdkEventKey *ev, DogWindow *w)
+{
+    guint mods = ev->state & gtk_accelerator_get_default_mod_mask();
+
+    if (ev->keyval == GDK_Escape && w->fullscreen) {
+        gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Fullscreen")), FALSE);
+        return TRUE;
+    }
+    /* más teclas para el zoom: Ctrl+= y las del teclado numérico */
+    if (mods == GDK_CONTROL_MASK || mods == (GDK_CONTROL_MASK | GDK_SHIFT_MASK)) {
+        switch (ev->keyval) {
+        case GDK_equal:
+        case GDK_KP_Add:
+            if (w->doc)
+                view_zoom_step(w->view, 1);
+            return TRUE;
+        case GDK_KP_Subtract:
+        case GDK_underscore:
+            if (w->doc)
+                view_zoom_step(w->view, -1);
+            return TRUE;
+        case GDK_KP_0:
+        case GDK_KP_Insert:
+            if (w->doc)
+                view_set_zoom(w->view, 1.0);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static gboolean
+on_window_state(GtkWidget *win, GdkEventWindowState *ev, DogWindow *w)
+{
+    if (ev->changed_mask & GDK_WINDOW_STATE_FULLSCREEN) {
+        w->fullscreen = (ev->new_window_state & GDK_WINDOW_STATE_FULLSCREEN) != 0;
+        gtk_widget_set_visible(w->menubar, !w->fullscreen);
+        gtk_widget_set_visible(w->toolbar, !w->fullscreen);
+        gtk_widget_set_visible(w->statusbar, !w->fullscreen);
+        syncing = TRUE;
+        gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Fullscreen")), w->fullscreen);
+        syncing = FALSE;
+    }
+    return FALSE;
+}
+
+static gboolean
+on_configure(GtkWidget *win, GdkEventConfigure *ev, DogWindow *w)
+{
+    if (!w->fullscreen && !(gdk_window_get_state(win->window) & GDK_WINDOW_STATE_MAXIMIZED)) {
+        prefs.width = ev->width;
+        prefs.height = ev->height;
+    }
+    return FALSE;
+}
+
+static void
+on_destroy(GtkWidget *win, DogWindow *w)
+{
+    save_place(w);
+    if (w->reload_id)
+        g_source_remove(w->reload_id);
+    if (w->monitor) {
+        g_file_monitor_cancel(w->monitor);
+        g_object_unref(w->monitor);
+    }
+    view_free(w->view);
+    if (w->doc)
+        doc_unref(w->doc);
+    g_slist_free(w->compact_only);
+    g_object_unref(w->ui);
+    windows = g_list_remove(windows, w);
+    g_free(w);
+    if (!windows) {
+        prefs_save();
+        gtk_main_quit();
+    }
+}
+
+DogWindow *
+dog_window_new(void)
+{
+    static const GtkTargetEntry drop[] = { { "text/uri-list", 0, 0 } };
+    DogWindow *w = g_new0(DogWindow, 1);
+    GtkWidget *frame, *status, *ph;
+    GError    *err = NULL;
+    int        i, pos;
+
+    windows = g_list_append(windows, w);
+    w->win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_default_size(GTK_WINDOW(w->win), prefs.width, prefs.height);
+    gtk_window_set_icon_name(GTK_WINDOW(w->win), DOG_APP);
+    gtk_window_set_role(GTK_WINDOW(w->win), "documento");
+
+    w->ag = gtk_action_group_new("dog");
+    gtk_action_group_set_translation_domain(w->ag, GETTEXT_PACKAGE);
+    gtk_action_group_add_actions(w->ag, entries, G_N_ELEMENTS(entries), w);
+    gtk_action_group_add_toggle_actions(w->ag, toggles, G_N_ELEMENTS(toggles), w);
+    /* en la barra normal el nombre va abajo del ícono: corto */
+    g_object_set(act(w, "PrevPage"), "short-label", _("Previous"), NULL);
+    g_object_set(act(w, "NextPage"), "short-label", _("Next"), NULL);
+    g_object_set(act(w, "ZoomIn"), "short-label", _("Zoom In"), NULL);
+    g_object_set(act(w, "ZoomOut"), "short-label", _("Zoom Out"), NULL);
+    g_object_set(act(w, "FitWidth"), "short-label", _("Width"), NULL);
+    g_object_set(act(w, "FitPage"), "short-label", _("Page"), NULL);
+    g_object_set(act(w, "Dual"), "short-label", _("Dual"), NULL);
+    g_object_set(act(w, "Open"), "short-label", _("Open"), NULL);
+    g_object_set(act(w, "ZoomReal"), "short-label", _("100 %"), NULL);
+    g_object_set(act(w, "FirstPage"), "short-label", _("First"), NULL);
+    g_object_set(act(w, "LastPage"), "short-label", _("Last"), NULL);
+
+    w->ui = gtk_ui_manager_new();
+    gtk_ui_manager_insert_action_group(w->ui, w->ag, 0);
+    if (!gtk_ui_manager_add_ui_from_string(w->ui, ui_xml, -1, &err)) {
+        g_warning("UI: %s", err->message);
+        g_error_free(err);
+    }
+    gtk_window_add_accel_group(GTK_WINDOW(w->win), gtk_ui_manager_get_accel_group(w->ui));
+    w->menubar = gtk_ui_manager_get_widget(w->ui, "/Menu");
+    w->toolbar = gtk_ui_manager_get_widget(w->ui, "/Toolbar");
+
+    /* el cuadro de la página, entre Anterior y Siguiente */
+    ph = gtk_ui_manager_get_widget(w->ui, "/Toolbar/NextPage");
+    pos = gtk_toolbar_get_item_index(GTK_TOOLBAR(w->toolbar), GTK_TOOL_ITEM(ph));
+    gtk_toolbar_insert(GTK_TOOLBAR(w->toolbar), page_item(w), pos);
+    for (i = 0; compact_only[i]; i++) {
+        char      *path = g_strconcat("/Toolbar/", compact_only[i], NULL);
+        GtkWidget *it = gtk_ui_manager_get_widget(w->ui, path);
+        if (it) {
+            gtk_widget_set_no_show_all(it, TRUE);
+            w->compact_only = g_slist_prepend(w->compact_only, it);
+        }
+        g_free(path);
+    }
+    tbstyle_add(w->toolbar);   /* normal o compacta (Ctrl+Alt+H) */
+    tbstyle_watch(act(w, "ToolbarCompact"));
+    g_signal_connect(act(w, "ToolbarCompact"), "toggled", G_CALLBACK(on_compact_toggled), w);
+
+    w->view = view_new();
+    view_set_changed_cb(w->view, G_CALLBACK(on_view_changed), w);
+    gtk_drag_dest_set(view_area(w->view), GTK_DEST_DEFAULT_ALL, drop, 1, GDK_ACTION_COPY);
+    g_signal_connect(view_area(w->view), "drag-data-received", G_CALLBACK(on_drop), w);
+
+    /* barra de estado: archivo | página | zoom */
+    status = gtk_hbox_new(FALSE, 12);
+    gtk_container_set_border_width(GTK_CONTAINER(status), 2);
+    w->file_label = gtk_label_new("");
+    gtk_misc_set_alignment(GTK_MISC(w->file_label), 0, .5);
+    gtk_label_set_ellipsize(GTK_LABEL(w->file_label), PANGO_ELLIPSIZE_MIDDLE);
+    w->page_label = gtk_label_new("");
+    w->zoom_label = gtk_label_new("");
+    gtk_label_set_width_chars(GTK_LABEL(w->zoom_label), 6);
+    gtk_misc_set_alignment(GTK_MISC(w->zoom_label), 1, .5);
+    gtk_box_pack_start(GTK_BOX(status), w->file_label, TRUE, TRUE, 4);
+    gtk_box_pack_start(GTK_BOX(status), w->page_label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(status), w->zoom_label, FALSE, FALSE, 4);
+    frame = gtk_frame_new(NULL);
+    gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_IN);
+    gtk_container_add(GTK_CONTAINER(frame), status);
+    w->statusbar = frame;
+
+    w->vbox = gtk_vbox_new(FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), w->menubar, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), w->toolbar, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), view_widget(w->view), TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), frame, FALSE, FALSE, 0);
+    gtk_container_add(GTK_CONTAINER(w->win), w->vbox);
+    gtk_widget_show_all(w->vbox);
+    sync_compact(w);
+
+    g_signal_connect(w->win, "key-press-event", G_CALLBACK(on_key_press), w);
+    g_signal_connect(w->win, "configure-event", G_CALLBACK(on_configure), w);
+    g_signal_connect(w->win, "window-state-event", G_CALLBACK(on_window_state), w);
+    g_signal_connect(w->win, "destroy", G_CALLBACK(on_destroy), w);
+
+    syncing = TRUE;
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "FitWidth")), prefs.fit == FIT_WIDTH);
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "FitPage")), prefs.fit == FIT_PAGE);
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Dual")), prefs.dual);
+    syncing = FALSE;
+    set_title(w);
+    on_view_changed(w->view, w);
+    gtk_widget_grab_focus(view_area(w->view));
+    return w;
+}

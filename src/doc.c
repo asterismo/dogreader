@@ -1,0 +1,154 @@
+/* doc.c - un documento PDF abierto, compartido entre la vista y el hilo
+ * que dibuja
+ *
+ * Copyright (C) 2026 Santiago Roland Alvarez (@asterismo)
+ * Licencia: GNU GPL v3 o posterior. Ver COPYING.
+ */
+#include <string.h>
+#include "dogreader.h"
+
+DogDoc *
+doc_open(const char *path, const char *password, GError **err)
+{
+    PopplerDocument *pdf;
+    DogDoc          *d;
+    char            *abs, *uri;
+    int              i;
+
+    abs = g_path_is_absolute(path) ? g_strdup(path)
+                                   : g_build_filename(g_get_current_dir(), path, NULL);
+    uri = g_filename_to_uri(abs, NULL, err);
+    if (!uri) {
+        g_free(abs);
+        return NULL;
+    }
+    pdf = poppler_document_new_from_file(uri, password, err);
+    if (!pdf) {
+        g_free(uri);
+        g_free(abs);
+        return NULL;
+    }
+    d = g_new0(DogDoc, 1);
+    g_mutex_init(&d->lock);
+    d->pdf = pdf;
+    d->path = abs;
+    d->uri = uri;
+    d->password = g_strdup(password);
+    d->refs = 1;
+    d->n_pages = poppler_document_get_n_pages(pdf);
+    d->pw = g_new(double, MAX(d->n_pages, 1));
+    d->ph = g_new(double, MAX(d->n_pages, 1));
+    d->pages = g_new0(PopplerPage *, MAX(d->n_pages, 1));
+    d->labels = g_new0(char *, MAX(d->n_pages, 1) + 1);
+    for (i = 0; i < d->n_pages; i++) {
+        PopplerPage *p = poppler_document_get_page(pdf, i);
+        if (p) {
+            char *num = g_strdup_printf("%d", i + 1), *label = poppler_page_get_label(p);
+            poppler_page_get_size(p, &d->pw[i], &d->ph[i]);
+            /* el rótulo se guarda ahora, así después no hay que esperar al
+             * hilo que dibuja para mostrarlo */
+            if (label && *label && strcmp(label, num) != 0)
+                d->labels[i] = label;
+            else
+                g_free(label);
+            g_free(num);
+            g_object_unref(p);   /* se vuelve a pedir al dibujarla: así no quedan todas en memoria */
+        } else {
+            d->pw[i] = 612;
+            d->ph[i] = 792;
+        }
+        if (d->pw[i] < 1)
+            d->pw[i] = 1;
+        if (d->ph[i] < 1)
+            d->ph[i] = 1;
+    }
+    /* en el título de la ventana va el nombre del archivo: con varios
+     * exámenes abiertos, el título interno del PDF («untitled»,
+     * «Microsoft Word - …») no sirve para distinguirlos */
+    d->title = g_filename_display_basename(abs);
+    return d;
+}
+
+DogDoc *
+doc_ref(DogDoc *d)
+{
+    g_atomic_int_inc(&d->refs);
+    return d;
+}
+
+void
+doc_unref(DogDoc *d)
+{
+    int i;
+
+    if (!d || !g_atomic_int_dec_and_test(&d->refs))
+        return;
+    for (i = 0; i < d->n_pages; i++)
+        if (d->pages[i])
+            g_object_unref(d->pages[i]);
+    g_free(d->pages);
+    for (i = 0; i < d->n_pages; i++)
+        g_free(d->labels[i]);
+    g_free(d->labels);
+    g_object_unref(d->pdf);
+    g_mutex_clear(&d->lock);
+    g_free(d->pw);
+    g_free(d->ph);
+    g_free(d->path);
+    g_free(d->uri);
+    g_free(d->title);
+    g_free(d->password);
+    g_free(d);
+}
+
+void
+doc_lock(DogDoc *d)
+{
+    g_mutex_lock(&d->lock);
+}
+
+/* Sin esperar: FALSE si el hilo que dibuja lo está usando */
+gboolean
+doc_trylock(DogDoc *d)
+{
+    return g_mutex_trylock(&d->lock);
+}
+
+void
+doc_unlock(DogDoc *d)
+{
+    g_mutex_unlock(&d->lock);
+}
+
+/* La página i, guardada para la próxima vez. Hay que tener el lock. */
+PopplerPage *
+doc_page(DogDoc *d, int i)
+{
+    if (i < 0 || i >= d->n_pages)
+        return NULL;
+    if (!d->pages[i])
+        d->pages[i] = poppler_document_get_page(d->pdf, i);
+    return d->pages[i];
+}
+
+/* El rótulo de la página (en algunos libros, «xii» o «A-3»); si no hay,
+ * el número. */
+char *
+doc_page_label(DogDoc *d, int i)
+{
+    if (i >= 0 && i < d->n_pages && d->labels[i])
+        return g_strdup(d->labels[i]);
+    return g_strdup_printf("%d", i + 1);
+}
+
+/* Página con ese rótulo (sin importar mayúsculas), o -1. */
+int
+doc_find_label(DogDoc *d, const char *text)
+{
+    int i;
+
+    for (i = 0; i < d->n_pages; i++)
+        if (d->labels[i] && g_ascii_strcasecmp(d->labels[i], text) == 0)
+            return i;
+    return -1;
+}

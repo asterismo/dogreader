@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=DogReader
+GenericName=PDF Reader
+GenericName[es]=Lector de PDF
+Comment=Lightweight GTK2 PDF reader
+Comment[es]=Lector de PDF liviano en GTK2
+Exec=dogreader %F
+Icon=dogreader
+Terminal=false
+StartupNotify=true
+Categories=Office;Viewer;GTK;
+MimeType=application/pdf;application/x-pdf;
+Keywords=pdf;document;reader;viewer;
+Keywords[es]=pdf;documento;lector;visor;

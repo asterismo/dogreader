@@ -1,0 +1,19 @@
+# HOW TO EDIT THIS FILE:
+# The "handy ruler" below makes it easier to edit a package description.
+# Line up the first '|' above the ':' following the base package name, and
+# the '|' on the right side marks the last column you can put a character in.
+# You must make exactly 11 lines for the formatting to be correct.  It's also
+# customary to leave one space after the ':' except on otherwise blank lines.
+
+           |-----handy-ruler------------------------------------------------------|
+dogreader: dogreader (lector de PDF liviano)
+dogreader:
+dogreader: DogReader es un lector de PDF en C con GTK2 y poppler-glib, pensado
+dogreader: para maquinas viejas: scroll fluido con las paginas dibujadas en un
+dogreader: hilo aparte, zoom, ajustar al ancho o al alto y doble pagina.
+dogreader: Indice y miniaturas, buscar y copiar texto, imprimir, completar
+dogreader: formularios y corregir con comentarios (notas, resaltado,
+dogreader: subrayado, tachado, rectangulos y circulos) guardados en el PDF.
+dogreader:
+dogreader: Homepage: https://github.com/asterismo/dogreader
+dogreader:
