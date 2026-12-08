@@ -1,0 +1,369 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the dogreader package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: dogreader 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/asterismo/dogreader/issues\n"
+"POT-Creation-Date: 2026-12-08 12:29-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/main.c:24
+#, c-format
+msgid ""
+"Usage: %s [FILE.pdf ...]\n"
+"\n"
+"Opens each PDF in its own window.\n"
+msgstr ""
+
+#: src/tbstyle.c:225 src/window.c:486
+msgid "_Compact Toolbar"
+msgstr ""
+
+#: src/tbstyle.c:229 src/window.c:486
+msgid "Only small icons in the toolbar, without the names"
+msgstr ""
+
+#: src/window.c:87
+#, c-format
+msgid "of %d"
+msgstr ""
+
+#: src/window.c:90
+#, c-format
+msgid "Page %d of %d"
+msgstr ""
+
+#: src/window.c:113
+msgid "Password"
+msgstr ""
+
+#: src/window.c:119
+msgid "The password is wrong. Try again:"
+msgstr ""
+
+#: src/window.c:120
+#, c-format
+msgid "«<b>%s</b>» is protected with a password:"
+msgstr ""
+
+#: src/window.c:195
+#, c-format
+msgid "Could not open «%s»"
+msgstr ""
+
+#: src/window.c:255
+#, c-format
+msgid "Could not reload «%s»"
+msgstr ""
+
+#: src/window.c:317
+msgid "Open PDF"
+msgstr ""
+
+#: src/window.c:323
+msgid "PDF documents"
+msgstr ""
+
+#: src/window.c:329
+msgid "All files"
+msgstr ""
+
+#: src/window.c:435
+msgid "License: GNU GPL version 3 or later"
+msgstr ""
+
+#: src/window.c:443
+msgid ""
+"The dog keeps your place.\n"
+"A lightweight PDF reader in GTK2."
+msgstr ""
+
+#: src/window.c:455
+msgid "_File"
+msgstr ""
+
+#: src/window.c:456
+msgid "_View"
+msgstr ""
+
+#: src/window.c:457
+msgid "_Go"
+msgstr ""
+
+#: src/window.c:458
+msgid "_Help"
+msgstr ""
+
+#: src/window.c:460
+msgid "_Open…"
+msgstr ""
+
+#: src/window.c:460
+msgid "Open a PDF (each one in its own window)"
+msgstr ""
+
+#: src/window.c:461
+msgid "_Reload"
+msgstr ""
+
+#: src/window.c:461
+msgid "Read the file again"
+msgstr ""
+
+#: src/window.c:462
+msgid "_Close"
+msgstr ""
+
+#: src/window.c:463
+msgid "_Quit"
+msgstr ""
+
+#: src/window.c:463
+msgid "Close every window"
+msgstr ""
+
+#: src/window.c:465
+msgid "Zoom _In"
+msgstr ""
+
+#: src/window.c:465
+msgid "Zoom in"
+msgstr ""
+
+#: src/window.c:466
+msgid "Zoom _Out"
+msgstr ""
+
+#: src/window.c:466
+msgid "Zoom out"
+msgstr ""
+
+#: src/window.c:467
+msgid "_Actual Size"
+msgstr ""
+
+#: src/window.c:467
+msgid "The real size of the paper"
+msgstr ""
+
+#: src/window.c:469
+msgid "_Previous Page"
+msgstr ""
+
+#: src/window.c:469
+msgid "Go to the previous page"
+msgstr ""
+
+#: src/window.c:470
+msgid "_Next Page"
+msgstr ""
+
+#: src/window.c:470
+msgid "Go to the next page"
+msgstr ""
+
+#: src/window.c:471
+msgid "_First Page"
+msgstr ""
+
+#: src/window.c:472
+msgid "_Last Page"
+msgstr ""
+
+#: src/window.c:473
+msgid "_Go to Page…"
+msgstr ""
+
+#: src/window.c:473
+msgid "Type the page number"
+msgstr ""
+
+#: src/window.c:474
+msgid "_Back"
+msgstr ""
+
+#: src/window.c:474
+msgid "Back to where you were before the jump"
+msgstr ""
+
+#: src/window.c:475
+msgid "_Forward"
+msgstr ""
+
+#: src/window.c:477
+msgid "_Keyboard Shortcuts"
+msgstr ""
+
+#: src/window.c:478
+msgid "_About"
+msgstr ""
+
+#: src/window.c:482
+msgid "Fit _Width"
+msgstr ""
+
+#: src/window.c:482
+msgid "The page as wide as the window"
+msgstr ""
+
+#: src/window.c:483
+msgid "Fit _Page"
+msgstr ""
+
+#: src/window.c:483
+msgid "The whole page in the window, top to bottom"
+msgstr ""
+
+#: src/window.c:484
+msgid "_Dual Page"
+msgstr ""
+
+#: src/window.c:484
+msgid "Two pages side by side, like an open book"
+msgstr ""
+
+#: src/window.c:485
+msgid "_Full Screen"
+msgstr ""
+
+#: src/window.c:581
+msgid "Page: type a number and press Enter (Ctrl+G)"
+msgstr ""
+
+#: src/window.c:739
+msgid "Previous"
+msgstr ""
+
+#: src/window.c:740
+msgid "Next"
+msgstr ""
+
+#: src/window.c:741
+msgid "Zoom In"
+msgstr ""
+
+#: src/window.c:742
+msgid "Zoom Out"
+msgstr ""
+
+#: src/window.c:743
+msgid "Width"
+msgstr ""
+
+#: src/window.c:744
+msgid "Page"
+msgstr ""
+
+#: src/window.c:745
+msgid "Dual"
+msgstr ""
+
+#: src/window.c:746
+msgid "Open"
+msgstr ""
+
+#: src/window.c:747
+msgid "100 %"
+msgstr ""
+
+#: src/window.c:748
+msgid "First"
+msgstr ""
+
+#: src/window.c:749
+msgid "Last"
+msgstr ""
+
+#: src/view.c:579
+msgid "Open a PDF with Ctrl+O, or drop it here."
+msgstr ""
+
+#: src/shortcuts.c:99
+msgid "Moving around the document"
+msgstr ""
+
+#: src/shortcuts.c:100
+msgid "Scroll"
+msgstr ""
+
+#: src/shortcuts.c:100
+msgid "Arrows, mouse wheel"
+msgstr ""
+
+#: src/shortcuts.c:101
+msgid "One screen down / up"
+msgstr ""
+
+#: src/shortcuts.c:101
+msgid "Page Down / Page Up, Space / Shift+Space"
+msgstr ""
+
+#: src/shortcuts.c:102
+msgid "Previous / next page (if the page fits the width)"
+msgstr ""
+
+#: src/shortcuts.c:102
+msgid "Left / Right"
+msgstr ""
+
+#: src/shortcuts.c:103
+msgid "Start / end of the document"
+msgstr ""
+
+#: src/shortcuts.c:103
+msgid "Home / End"
+msgstr ""
+
+#: src/shortcuts.c:104
+msgid "Zoom in / out"
+msgstr ""
+
+#: src/shortcuts.c:104
+msgid "+ / -, Ctrl+wheel"
+msgstr ""
+
+#: src/shortcuts.c:105
+msgid "Scroll sideways"
+msgstr ""
+
+#: src/shortcuts.c:105
+msgid "Shift+wheel"
+msgstr ""
+
+#: src/shortcuts.c:106
+msgid "Drag the page"
+msgstr ""
+
+#: src/shortcuts.c:106
+msgid "Left or middle button"
+msgstr ""
+
+#: src/shortcuts.c:107
+msgid "Back / forward (mouse)"
+msgstr ""
+
+#: src/shortcuts.c:107
+msgid "Buttons 8 and 9"
+msgstr ""
+
+#: src/shortcuts.c:108
+msgid "Go to the page you type"
+msgstr ""
+
+#: src/shortcuts.c:108
+msgid "Enter (in the page box)"
+msgstr ""
+
+#: src/shortcuts.c:142
+msgid "Keyboard Shortcuts"
+msgstr ""

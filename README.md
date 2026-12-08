@@ -1,2 +1,307 @@
-# dogreader
-Lightweight GTK2 PDF reader in C: smooth scrolling, outline sidebar, forms, comments and printing. Made for grading scanned work.
+<p align="center"><img src="data/icons/hicolor/128x128/apps/dogreader-logo.png" alt="DogReader" width="128"></p>
+
+# DogReader
+
+*El perro te guarda la página.* — *Lightweight GTK2 PDF reader in C:
+smooth scrolling, outline sidebar, forms, comments and printing. Made for
+grading scanned work.*
+
+Lector de PDF liviano, escrito en C con GTK+ 2 y poppler-glib. Abre cada
+documento en su propia ventana, se mueve sin trabarse aunque el PDF sea un
+examen escaneado de 40 MB y anda bien en una máquina con poca memoria.
+Está pensado para leer y, sobre todo, para corregir: escritos escaneados,
+parciales y exámenes.
+
+<p align="center"><img src="data/screenshots/lectura.png" alt="DogReader, ajustado al ancho" width="640"></p>
+
+## La familia
+
+Siete programas chicos y rápidos en C con GTK+ 2, con el mismo aspecto, el
+mismo instalador y las mismas traducciones. Andan bien en máquinas viejas y
+en Slackware 15.0 de 32 bits. Los logos son del mismo juego, en estilo
+GNUstep / WindowMaker: cada animal, de perfil, con su objeto. En la barra
+de tareas y en el dock, el ícono muestra lo que hace cada programa, con el
+animalito chico. La barra de herramientas
+(RhinoChat no tiene, como Pidgin) se ve igual en todos: normal, con los íconos y el nombre abajo, o compacta,
+solo con íconos chicos (*Ver → Barra de herramientas compacta*, *Ctrl+Alt+H*).
+
+| | Programa | Para qué |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/asterismo/lynxview/main/data/icons/hicolor/48x48/apps/lynxview-logo.png" width="32" alt=""> | [**LynxView**](https://github.com/asterismo/lynxview) | visor de imágenes al estilo IrfanView |
+| <img src="https://raw.githubusercontent.com/asterismo/rhinochat/main/data/icons/rhinochat-logo-48.png" width="32" alt=""> | [**RhinoChat**](https://github.com/asterismo/rhinochat) | mensajería XMPP (Jabber) al estilo Pidgin |
+| <img src="https://raw.githubusercontent.com/asterismo/pelicanmail/main/data/icons/hicolor/48x48/apps/pelicanmail-logo.png" width="32" alt=""> | [**PelicanMail**](https://github.com/asterismo/pelicanmail) | correo al estilo Sylpheed, con OpenPGP |
+| <img src="https://raw.githubusercontent.com/asterismo/otternews/main/data/icons/hicolor/48x48/apps/otternews-logo.png" width="32" alt=""> | [**OtterNews**](https://github.com/asterismo/otternews) | grupos de noticias (Usenet/NNTP) leídos como un foro |
+| <img src="https://raw.githubusercontent.com/asterismo/crowfiler/main/data/icons/hicolor/48x48/apps/crowfiler-logo.png" width="32" alt=""> | [**CrowFiler**](https://github.com/asterismo/crowfiler) | archivos, a medio camino entre ROX-Filer y PCManFM |
+| <img src="https://raw.githubusercontent.com/asterismo/owledit/main/data/icons/hicolor/48x48/apps/owledit-logo.png" width="32" alt=""> | [**OwlEdit**](https://github.com/asterismo/owledit) | editor de texto al estilo Geany, con edición en varias columnas |
+| <img src="https://raw.githubusercontent.com/asterismo/dogreader/main/data/icons/hicolor/48x48/apps/dogreader-logo.png" width="32" alt=""> | [**DogReader**](https://github.com/asterismo/dogreader) | lector de PDF liviano, para leer y corregir con comentarios |
+
+Todos se compilan con `make`, se instalan con `make install` y traen
+SlackBuild; los que ya tienen `./install.sh` y `./uninstall.sh` los usan
+igual.
+
+## Estado
+
+**Versión 0.1.0: etapa 1 de 6.** Abrir, mostrar, scroll fluido, zoom,
+ajustar al ancho o al alto y doble página. El panel lateral, buscar,
+copiar texto, imprimir, los formularios y los comentarios vienen en las
+etapas siguientes (ver [Plan](#plan)).
+
+## Qué hace (versión 0.1.0)
+
+- **Una ventana por documento.** `dogreader a.pdf b.pdf` abre dos
+  ventanas, y *Archivo → Abrir* (*Ctrl+O*) abre cada PDF elegido en una
+  ventana nueva (en la misma, si estaba vacía). Se puede correr varias
+  veces; cada ventana es independiente y cerrar una no cierra las otras.
+  *Ctrl+W* cierra la ventana y *Ctrl+Q*, todas.
+- **Arrastrar un PDF** desde CrowFiler (o cualquier otro programa) a la
+  ventana lo abre.
+- **Scroll fluido**, también en una máquina vieja:
+  - Las páginas se dibujan en un **hilo aparte**: la ventana nunca espera
+    a poppler, ni siquiera con un examen escaneado de 40 MB.
+  - Al aparecer, cada página se muestra primero en una **versión rápida de
+    baja resolución**, que enseguida se reemplaza por la buena.
+  - Al moverse, lo que ya está dibujado se corre y solo se pinta la franja
+    nueva (`gdk_window_scroll`).
+  - **Solo se guardan las páginas que se ven y sus vecinas** (la de antes
+    y la de después). Las demás se liberan: un libro de 1000 páginas usa
+    la misma memoria que uno de 10. Si al pasar rápido una página ya no
+    se ve, se descarta antes de dibujarla.
+  - A mucho zoom no se dibuja la página entera, sino la parte que se ve y
+    un margen: a 800 % una hoja A4 no ocupa 400 MB.
+  - Con un PDF de texto de 60 páginas o un escaneado de 20 hojas, DogReader
+    ocupa unos 70 MB, y no crece al recorrerlo entero. Sin documento,
+    unos 35 MB.
+- **Zoom** del 10 % al 800 %: *Ctrl+rueda* (acerca o aleja alrededor del
+  mouse), `+` y `-`, *Ctrl++* y *Ctrl+-*, y *Ctrl+0* para el tamaño real
+  de la hoja. Mientras llega la versión nueva, se ve la anterior estirada,
+  sin parpadeos.
+- **Ajustar al ancho** (*Ctrl+2*) y **ajustar al alto** (*Ctrl+1*, la
+  página entera en la ventana). Se mantienen al agrandar o achicar la
+  ventana. Si en el PDF hay una sola hoja apaisada entre muchas verticales
+  (pasa con los escaneos), el ajuste se hace con las verticales.
+- **Doble página** (*Ctrl+3*): dos páginas una al lado de la otra, como un
+  libro abierto. Se combina con los ajustes y el zoom.
+- **Moverse**: flechas, *RePág*/*AvPág*, *Espacio* y *Mayús+Espacio*,
+  *Inicio*/*Fin*. *←* y *→* pasan de página cuando la página entra a lo
+  ancho. *Ctrl+RePág*/*Ctrl+AvPág* van a la página anterior o siguiente,
+  *Ctrl+Inicio*/*Ctrl+Fin* a la primera o la última. Arrastrar con el
+  botón izquierdo o el del medio mueve la hoja como con la mano.
+- **Ir a una página**: el cuadro de la barra (*Ctrl+G*) acepta el número
+  o el rótulo de la página, si el PDF los tiene («xii», «A-3»).
+- **Enlaces**: los enlaces internos (el índice de un libro hecho con LaTeX,
+  por ejemplo) llevan a su página; los de internet se abren en el
+  navegador. **Atrás** y **Adelante** (*Alt+←*, *Alt+→* y los botones
+  laterales del mouse) vuelven a donde estabas antes de un salto.
+- **Recuerda dónde quedaste** en cada documento: la página, el zoom, el
+  ajuste y la doble página (`~/.config/dogreader/historial.ini`, los
+  últimos 300).
+- **Se recarga solo** si el archivo cambia (por ejemplo, al compilar un
+  LaTeX), en la misma página. Si queda a medio escribir, sigue mostrando
+  el que había. *F5* recarga a mano.
+- **PDF con contraseña**: la pide al abrir.
+- **Pantalla completa** (*F11*; *Esc* sale).
+- **Barra de herramientas** normal (íconos de 24 px con el nombre abajo,
+  solo los botones de un clic que más se usan) o compacta (todos los
+  botones, íconos de 16 px), con *Ver → Barra de herramientas compacta*
+  (*Ctrl+Alt+H*), como en toda la familia.
+- **Atajos de teclado** (*F1*): la lista de todos, armada a partir de los
+  menús (así nunca queda desactualizada), más los de moverse y del mouse.
+- **Archivos de más de 2 GB** también en 32 bits (`-D_FILE_OFFSET_BITS=64`).
+- Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
+  carpeta en `~/.config/dogreader/dogreader.conf`.
+
+<p align="center"><img src="data/screenshots/doble.png" alt="Doble página, ajustada al alto" width="640"></p>
+
+| Sin documento |
+|---|
+| <img src="data/screenshots/vacia.png" width="390" alt="DogReader sin documento"> |
+
+## Dependencias
+
+**Slackware 15.0** (32 o 64 bits)
+
+| Paquete | Serie | Para qué |
+|---|---|---|
+| `gtk+2`, `glib2` | l | interfaz |
+| `poppler`, `poppler-data` | l | leer y dibujar los PDF |
+| `shared-mime-info` | l | reconocer los PDF en el diálogo de abrir |
+| `xdg-utils` | x | abrir los enlaces de internet (respaldo de `xdg-open`) |
+| `gcc`, `make`, `pkg-config` | d | compilar |
+| `gettext-tools` | d | traducciones (opcional) |
+
+Todo viene en la instalación completa de Slackware 15.0 (GTK+ 2.24.33,
+GLib 2.70, poppler 21.12). DogReader no usa nada de GLib más nuevo que la
+2.70 (`make check-glib` lo comprueba) ni de poppler más nuevo que la 21.12.
+
+**Debian / Ubuntu**
+
+```sh
+sudo apt install build-essential pkg-config gettext libgtk2.0-dev libpoppler-glib-dev
+```
+
+## Instalar
+
+La forma fácil, desde la carpeta del código:
+
+```sh
+./install.sh                  # compila e instala en /usr/local
+./install.sh --deps           # además instala lo que falte (Debian/Ubuntu)
+./install.sh --prefix /usr    # en otro lugar
+```
+
+`install.sh` detecta el sistema y revisa las dependencias. Si falta algo,
+dice qué instalar; con `--deps` lo instala solo con `apt` en
+Debian/Ubuntu. En Slackware no hace falta, porque ya viene todo. Pide la
+contraseña de root (con `sudo` o `su`) solo para el paso de instalar.
+
+Queda en el menú, en *Oficina*, con su ícono en todos los tamaños, y como
+programa para abrir PDF (CrowFiler y el escritorio lo ofrecen en *Abrir
+con*).
+
+**A mano, con make**
+
+```sh
+make
+sudo make install             # PREFIX=/usr/local por defecto
+```
+
+**Paquete de Slackware (SlackBuild)**
+
+```sh
+./install.sh --package
+```
+
+Eso usa `slackbuild/build-all.sh`, que arma el `.tgz` de DogReader con
+`slackbuild/dogreader.SlackBuild` y lo instala con `upgradepkg`. Los
+paquetes quedan en `/tmp`. El SlackBuild detecta solo si la máquina es
+i586/i686 (32 bits) o x86_64, y también sirve suelto, al estilo
+SlackBuilds.org, con `dogreader-0.1.0.tar.gz` en `slackbuild/`.
+
+## Desinstalar
+
+```sh
+./uninstall.sh                # quita lo que instaló install.sh o el paquete
+./uninstall.sh --purge        # además borra tu configuración (pregunta antes)
+```
+
+Si se instaló como paquete de Slackware, `uninstall.sh` usa `removepkg`
+(también se puede correr `removepkg dogreader` directamente). Si se instaló
+a mano: `sudo make uninstall`, con el mismo `PREFIX`.
+
+`--purge` borra `~/.config/dogreader` (las preferencias y en qué página
+quedó cada documento). Tus PDF no se tocan.
+
+## Idiomas
+
+| Idioma | Código |
+|---|---|
+| Español (rioplatense) | `es` |
+| English (idioma base del código) | `en` |
+
+DogReader usa el idioma del sistema (`LANG`). Para probar otro sin cambiar
+nada:
+
+```sh
+LANGUAGE=en dogreader
+```
+
+Las traducciones están en `po/` y se compilan con `msgfmt` (paquete
+`gettext-tools` en Slackware, `gettext` en Debian/Ubuntu). Sin él, el
+programa se compila igual, pero solo en inglés. Si el idioma del sistema
+no está en la lista, aparece en inglés. Las correcciones son bienvenidas:
+se editan en `po/LANG.po` y se prueban con `make` y `./dogreader`. Para
+agregar un idioma:
+
+```sh
+msginit -i po/dogreader.pot -o po/pt.po -l pt_BR.UTF-8   # crear y traducir
+echo pt >> po/LINGUAS
+make
+```
+
+Después de cambiar textos en el código, `make pot` actualiza la plantilla
+y los `.po`.
+
+## Atajos de teclado
+
+| Tecla | Función | Tecla | Función |
+|---|---|---|---|
+| `Ctrl+O` | Abrir (cada PDF en su ventana) | `F5` | Recargar |
+| `Ctrl+W` | Cerrar la ventana | `Ctrl+Q` | Salir (todas las ventanas) |
+| `Ctrl++`, `+`, `Ctrl+rueda` | Acercar | `Ctrl+-`, `-` | Alejar |
+| `Ctrl+0` | Tamaño real | `Ctrl+1` / `Ctrl+2` | Ajustar al alto / al ancho |
+| `Ctrl+3` | Doble página | `F11` | Pantalla completa |
+| `Ctrl+RePág` / `Ctrl+AvPág` | Página anterior / siguiente | `Ctrl+Inicio` / `Ctrl+Fin` | Primera / última página |
+| `Ctrl+G` | Ir a la página… | `Alt+←` / `Alt+→` | Atrás / adelante |
+| `RePág` / `AvPág`, `Espacio` | Una pantalla arriba / abajo | `Inicio` / `Fin` | Principio / final |
+| `←` / `→` | Página anterior / siguiente (si entra a lo ancho) | `Mayús+rueda` | De costado |
+| `Ctrl+Alt+H` | Barra de herramientas compacta | `F1` | Atajos de teclado |
+
+## Uso
+
+```
+dogreader                         # una ventana vacía
+dogreader examen.pdf              # el documento, donde lo dejaste
+dogreader juan.pdf maria.pdf      # una ventana para cada uno
+```
+
+## Plan
+
+1. ~~Ventana, abrir, mostrar, scroll fluido (hilo aparte, caché de lo
+   visible y las vecinas, primero en baja resolución), zoom, ajustar al
+   ancho y al alto, doble página~~ ✔
+2. Panel lateral izquierdo con el índice (capítulos) y las páginas en
+   miniatura; buscar texto; seleccionar y copiar texto
+3. Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)
+4. Completar formularios PDF y guardarlos
+5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
+   resaltado, subrayado, tachado, rectángulo y círculo), guardados en el
+   mismo PDF, para corregir escritos escaneados y exámenes
+6. Pulido, atajos de teclado (*F1*) y README
+
+## Estructura
+
+```
+data/           logo (SVG y PNG de 16 a 256 px), lanzador .desktop y capturas
+data/icons/make_icons.py  dibuja el logo, igual en toda la familia (make icons)
+po/             traducciones (plantilla .pot y un .po por idioma)
+slackbuild/     SlackBuild y build-all.sh para el paquete .tgz
+install.sh      instalador; uninstall.sh lo deshace
+src/main.c      arranque, argumentos
+src/window.c    ventana: menú, barra de herramientas, barra de estado, abrir,
+                recargar cuando el archivo cambia
+src/view.c      la vista: disposición de las páginas, scroll, zoom, ajustes,
+                doble página, enlaces, atrás y adelante
+src/render.c    el hilo que dibuja las páginas: cola con prioridades,
+                descarte de lo que ya no se ve
+src/doc.c       el documento abierto (poppler), compartido con el hilo
+src/icons.c     íconos propios dibujados con cairo (ajustes, doble página)
+src/shortcuts.c Ayuda → Atajos de teclado, armada desde los menús
+src/tbstyle.c   barra de herramientas normal o compacta (igual en la familia)
+src/prefs.c     preferencias y en qué página quedó cada documento
+```
+
+## Ícono
+
+Hay dos dibujos, los dos en `data/icons/make_icons.py`, el mismo archivo en
+los siete programas de la familia, así todos siguen siendo del mismo juego
+(estilo GNUstep / WindowMaker: luz arriba a la izquierda, sombra suave y
+contorno fino):
+
+- **El ícono** (`dogreader.svg` y PNG de 16 a 256 px): la hoja de PDF en
+  grande, con un renglón resaltado, una notita amarilla y una tilde roja, y
+  el perro chico abajo a la izquierda; de 16 a 24 px, sin el perro. Es el
+  de la ventana, la barra de tareas, el menú y el dock de WindowMaker,
+  donde tiene que entenderse qué programa es.
+- **El logo** (`dogreader-logo.svg` y PNG de 48 a 256 px): el perro de
+  orejas caídas, con su collar rojo y la chapita, sosteniendo la hoja. Va
+  en *Ayuda → Acerca de* y en este README.
+
+Para retocarlos se edita ese archivo y se corre `make icons`.
+Necesita `rsvg-convert` (librsvg, serie l de Slackware; `librsvg2-bin` en
+Debian/Ubuntu). `python3 data/icons/make_icons.py --hoja logos.png` dibuja
+los siete juntos, íconos y logos.
+
+## Licencia
+
+Código: GNU GPL v3 o posterior (ver `COPYING`). Copyright © 2026 Santiago Roland Alvarez (@asterismo).
+Ícono: CC BY-SA 4.0.
