@@ -371,6 +371,33 @@ on_marks_press(GtkWidget *tv, GdkEventButton *ev, DogSidebar *s)
 
 /* ---- armar ----------------------------------------------------------- */
 
+/* Listas apretadas, como las de un índice impreso: sin aire entre
+ * renglones, la letra un poco más chica y menos sangría por nivel. */
+static void
+compact_tree(GtkWidget *tv)
+{
+    static gboolean rc_done;
+
+    if (!rc_done) {
+        gtk_rc_parse_string("style \"dogreader-side\" {\n"
+                            "  GtkTreeView::vertical-separator = 0\n"
+                            "  GtkTreeView::expander-size = 10\n"
+                            "  GtkTreeView::horizontal-separator = 2\n"
+                            "}\n"
+                            "widget \"*.dogreader-side\" style \"dogreader-side\"\n");
+        rc_done = TRUE;
+    }
+    gtk_widget_set_name(tv, "dogreader-side");
+}
+
+static GtkCellRenderer *
+compact_text(void)
+{
+    GtkCellRenderer *r = gtk_cell_renderer_text_new();
+    g_object_set(r, "ypad", 0, "xpad", 2, "scale", 0.9, NULL);
+    return r;
+}
+
 static GtkWidget *
 scrolled(GtkWidget *child)
 {
@@ -437,13 +464,15 @@ sidebar_new(DogWindow *w)
     s->index_tv = gtk_tree_view_new_with_model(GTK_TREE_MODEL(s->index));
     gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(s->index_tv), FALSE);
     gtk_tree_view_set_enable_tree_lines(GTK_TREE_VIEW(s->index_tv), TRUE);
+    gtk_tree_view_set_level_indentation(GTK_TREE_VIEW(s->index_tv), 0);
+    compact_tree(s->index_tv);
     gtk_tree_view_set_search_column(GTK_TREE_VIEW(s->index_tv), I_TITLE);
-    r = gtk_cell_renderer_text_new();
+    r = compact_text();
     g_object_set(r, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
     c = gtk_tree_view_column_new_with_attributes(NULL, r, "text", I_TITLE, NULL);
     gtk_tree_view_column_set_expand(c, TRUE);
     gtk_tree_view_append_column(GTK_TREE_VIEW(s->index_tv), c);
-    r = gtk_cell_renderer_text_new();
+    r = compact_text();
     g_object_set(r, "foreground", "#55585c", "xalign", 1.0, NULL);
     c = gtk_tree_view_column_new_with_attributes(NULL, r, "text", I_PAGESTR, NULL);
     gtk_tree_view_append_column(GTK_TREE_VIEW(s->index_tv), c);
@@ -464,14 +493,14 @@ sidebar_new(DogWindow *w)
     s->thumbs_tv = gtk_tree_view_new_with_model(GTK_TREE_MODEL(s->thumbs));
     gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(s->thumbs_tv), FALSE);
     r = gtk_cell_renderer_pixbuf_new();
-    g_object_set(r, "ypad", 4, NULL);
+    g_object_set(r, "ypad", 2, "xpad", 2, NULL);
     c = gtk_tree_view_column_new();
     gtk_tree_view_column_set_sizing(c, GTK_TREE_VIEW_COLUMN_FIXED);
     gtk_tree_view_column_set_expand(c, TRUE);
     gtk_tree_view_column_pack_start(c, r, FALSE);
     gtk_tree_view_column_set_cell_data_func(c, r, thumb_cell, s, NULL);
-    r = gtk_cell_renderer_text_new();
-    g_object_set(r, "xalign", 0.0, "foreground", "#55585c", NULL);
+    r = compact_text();
+    g_object_set(r, "xalign", 0.0, "foreground", "#55585c", "scale", 0.9, "xpad", 2, NULL);
     gtk_tree_view_column_pack_start(c, r, TRUE);
     gtk_tree_view_column_add_attribute(c, r, "text", T_LABEL);
     gtk_tree_view_append_column(GTK_TREE_VIEW(s->thumbs_tv), c);
@@ -489,12 +518,13 @@ sidebar_new(DogWindow *w)
     s->marks = gtk_list_store_new(N_M, G_TYPE_INT, G_TYPE_STRING, G_TYPE_INT);
     s->marks_tv = gtk_tree_view_new_with_model(GTK_TREE_MODEL(s->marks));
     gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(s->marks_tv), FALSE);
+    compact_tree(s->marks_tv);
     gtk_tree_view_set_search_column(GTK_TREE_VIEW(s->marks_tv), M_TEXT);
-    r = gtk_cell_renderer_text_new();
+    r = compact_text();
     g_object_set(r, "foreground", "#55585c", "xalign", 1.0, NULL);
     c = gtk_tree_view_column_new_with_attributes(NULL, r, "text", M_PAGE, NULL);
     gtk_tree_view_append_column(GTK_TREE_VIEW(s->marks_tv), c);
-    r = gtk_cell_renderer_text_new();
+    r = compact_text();
     g_object_set(r, "ellipsize", PANGO_ELLIPSIZE_END, NULL);
     c = gtk_tree_view_column_new_with_attributes(NULL, r, "text", M_TEXT, NULL);
     gtk_tree_view_column_set_expand(c, TRUE);
