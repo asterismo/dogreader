@@ -33,6 +33,8 @@ typedef struct {
     char            *uri;
     char            *title;        /* el del PDF, o el nombre del archivo */
     char            *password;
+    char            *format;       /* «PDF 1.7» */
+    gint64           size;         /* bytes del archivo */
     int              refs;
 } DogDoc;
 
@@ -45,6 +47,7 @@ void         doc_unlock(DogDoc *d);
 PopplerPage *doc_page(DogDoc *d, int i);   /* con el lock tomado; no hacer unref */
 char        *doc_page_label(DogDoc *d, int i);
 int          doc_find_label(DogDoc *d, const char *text);   /* -1 si no está */
+char        *doc_paper_name(double w, double h);   /* «A4, 210 × 297 mm» */
 
 /* ---- dibujo de las páginas en un hilo aparte (render.c) -------------- */
 
@@ -85,6 +88,7 @@ typedef struct {
 typedef void (*ViewMenuFunc)(GdkEventButton *ev, int page, double y, int mark, gpointer data);
 
 typedef struct _DogView DogView;
+typedef struct _DogSidebar DogSidebar;
 
 DogView   *view_new(void);
 GtkWidget *view_widget(DogView *v);       /* la tabla con el área y las barras */
@@ -124,8 +128,10 @@ typedef struct {
     GtkWidget      *win;
     GtkWidget      *menubar, *toolbar, *statusbar, *vbox;
     GtkWidget      *page_entry, *page_total;
-    GtkWidget      *zoom_label, *page_label, *file_label;
+    GtkWidget      *zoom_label, *page_label, *file_label, *info_label, *paper_label;
     GtkWidget      *empty;          /* lo que se ve sin documento */
+    GtkWidget      *paned;
+    DogSidebar     *side;           /* panel lateral (sidebar.c) */
     GtkUIManager   *ui;
     GtkActionGroup *ag;
     GSList         *compact_only;   /* botones que van solo en la barra compacta */
@@ -167,6 +173,18 @@ void     marks_manage(DogWindow *w);
 void     marks_update_ui(DogWindow *w);
 
 void shortcuts_show(DogWindow *w);
+void dog_page_menu(DogWindow *w, GdkEventButton *ev, int page, double y, int mark);
+
+/* ---- panel lateral (sidebar.c) --------------------------------------- */
+
+GtkWidget *sidebar_new(DogWindow *w);
+void       sidebar_set_doc(DogWindow *w);
+void       sidebar_page_changed(DogWindow *w);
+void       sidebar_marks_changed(DogWindow *w);
+void       sidebar_show_tab(DogWindow *w, int tab);   /* 0 índice, 1 páginas, 2 marcadores */
+int        sidebar_tab(DogWindow *w);
+void       sidebar_focus(DogWindow *w);
+void       sidebar_free(DogWindow *w);
 void icons_init(void);
 
 typedef struct {
@@ -175,6 +193,8 @@ typedef struct {
     DogFit   fit;
     double   zoom;
     char    *last_dir;
+    gboolean sidebar;
+    int      sidebar_width, sidebar_tab;
 } DogPrefs;
 
 extern DogPrefs prefs;

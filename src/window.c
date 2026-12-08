@@ -76,6 +76,8 @@ on_view_changed(DogView *v, DogWindow *w)
         gtk_label_set_text(GTK_LABEL(w->page_label), "");
         gtk_label_set_text(GTK_LABEL(w->zoom_label), "");
         gtk_label_set_text(GTK_LABEL(w->file_label), "");
+        gtk_label_set_text(GTK_LABEL(w->info_label), "");
+        gtk_label_set_text(GTK_LABEL(w->paper_label), "");
         update_actions(w);
         return;
     }
@@ -87,9 +89,22 @@ on_view_changed(DogView *v, DogWindow *w)
     s = g_strdup_printf(_("of %d"), w->doc->n_pages);
     gtk_label_set_text(GTK_LABEL(w->page_total), s);
     g_free(s);
-    s = g_strdup_printf(_("Page %d of %d"), view_page(v) + 1, w->doc->n_pages);
-    gtk_label_set_text(GTK_LABEL(w->page_label), s);
-    g_free(s);
+    {
+        int   p = view_page(v);
+        char *label = doc_page_label(w->doc, p), *num = g_strdup_printf("%d", p + 1);
+        /* con el rótulo, si la página tiene uno propio («Página 12 (x) de 300») */
+        if (strcmp(label, num) != 0)
+            s = g_strdup_printf(_("Page %d (%s) of %d"), p + 1, label, w->doc->n_pages);
+        else
+            s = g_strdup_printf(_("Page %d of %d"), p + 1, w->doc->n_pages);
+        gtk_label_set_text(GTK_LABEL(w->page_label), s);
+        g_free(s);
+        g_free(label);
+        g_free(num);
+        s = doc_paper_name(w->doc->pw[p], w->doc->ph[p]);
+        gtk_label_set_text(GTK_LABEL(w->paper_label), s);
+        g_free(s);
+    }
     s = g_strdup_printf("%.0f %%", view_zoom(v) * 100);
     gtk_label_set_text(GTK_LABEL(w->zoom_label), s);
     g_free(s);
@@ -100,6 +115,7 @@ on_view_changed(DogView *v, DogWindow *w)
     gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Dual")), view_dual(v));
     syncing = FALSE;
     update_actions(w);
+    sidebar_page_changed(w);
 }
 
 /* ---- abrir ----------------------------------------------------------- */
@@ -156,9 +172,16 @@ set_doc(DogWindow *w, DogDoc *doc)
         doc_unref(w->doc);
     w->doc = doc;
     view_set_doc(w->view, doc);
+    sidebar_set_doc(w);
     if (doc) {
         char *name = g_filename_display_basename(doc->path);
+        char *size = g_format_size(doc->size), *info;
         gtk_label_set_text(GTK_LABEL(w->file_label), name);
+        gtk_widget_set_tooltip_text(w->file_label, doc->path);
+        info = g_strdup_printf("%s · %s", doc->format, size);
+        gtk_label_set_text(GTK_LABEL(w->info_label), info);
+        g_free(info);
+        g_free(size);
         g_free(name);
     }
     set_title(w);
@@ -363,6 +386,50 @@ static void a_first(GtkAction *a, DogWindow *w)    { view_jump(w->view, 0); }
 static void a_back(GtkAction *a, DogWindow *w)     { view_history(w->view, -1); }
 static void a_forward(GtkAction *a, DogWindow *w)  { view_history(w->view, 1); }
 static void a_shortcuts(GtkAction *a, DogWindow *w) { shortcuts_show(w); }
+static void
+show_tab(DogWindow *w, int tab)
+{
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Sidebar")), TRUE);
+    sidebar_show_tab(w, tab);
+    sidebar_focus(w);
+}
+
+static void a_side_index(GtkAction *a, DogWindow *w) { show_tab(w, 0); }
+static void a_side_pages(GtkAction *a, DogWindow *w) { show_tab(w, 1); }
+static void a_side_marks(GtkAction *a, DogWindow *w) { show_tab(w, 2); }
+
+static void
+a_focus_side(GtkAction *a, DogWindow *w)
+{
+    GtkWidget *side = gtk_paned_get_child1(GTK_PANED(w->paned));
+    GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(w->win));
+
+    /* Ctrl+F6 va al panel y, si ya está ahí, vuelve a las páginas */
+    if (focus && gtk_widget_is_ancestor(focus, side))
+        gtk_widget_grab_focus(view_area(w->view));
+    else
+        show_tab(w, sidebar_tab(w));
+}
+
+static gboolean
+sync_side_later(gpointer data)
+{
+    DogWindow *w = data;
+    if (g_list_find(windows, w))
+        sidebar_page_changed(w);
+    return FALSE;
+}
+
+static void
+a_sidebar(GtkToggleAction *a, DogWindow *w)
+{
+    gboolean on = gtk_toggle_action_get_active(a);
+    gtk_widget_set_visible(gtk_paned_get_child1(GTK_PANED(w->paned)), on);
+    prefs.sidebar = on;
+    if (on)   /* cuando ya tenga tamaño, la página actual a la vista */
+        g_idle_add_full(G_PRIORITY_LOW, sync_side_later, w, NULL);
+}
+
 static void a_manage_marks(GtkAction *a, DogWindow *w) { marks_manage(w); }
 static void a_prev_mark(GtkAction *a, DogWindow *w) { marks_step(w, -1); }
 static void a_next_mark(GtkAction *a, DogWindow *w) { marks_step(w, 1); }
@@ -497,16 +564,23 @@ static const GtkActionEntry entries[] = {
     { "Forward",   GTK_STOCK_GO_FORWARD, N_("_Forward"),      "<alt>Right", NULL, G_CALLBACK(a_forward) },
 
     { "AddMark",     DOG_STOCK_BOOKMARK, N_("_Add Bookmark…"), "<control>D", N_("A bookmark with a text where this screen begins (right click: in another place)"), G_CALLBACK(a_add_mark) },
-    { "ManageMarks", GTK_STOCK_INDEX,    N_("_Manage Bookmarks…"), "<control>B", N_("Go to, rename or remove the bookmarks"), G_CALLBACK(a_manage_marks) },
+    { "ManageMarks", GTK_STOCK_EDIT,    N_("_Manage Bookmarks…"), "<control>B", N_("Go to, rename or remove the bookmarks"), G_CALLBACK(a_manage_marks) },
     { "PrevMark",    GTK_STOCK_GO_UP,    N_("_Previous Bookmark"), "<alt>Up", NULL, G_CALLBACK(a_prev_mark) },
     { "NextMark",    GTK_STOCK_GO_DOWN,  N_("_Next Bookmark"), "<alt>Down", NULL, G_CALLBACK(a_next_mark) },
     { "SaveMarks",   GTK_STOCK_SAVE,     N_("_Save Bookmarks"), "<control>S", N_("Save the bookmarks (in DogReader, not in the PDF)"), G_CALLBACK(a_save_marks) },
+
+    { "SideIndex", GTK_STOCK_INDEX, N_("_Contents"), "<control><alt>1", N_("The table of contents in the side panel"), G_CALLBACK(a_side_index) },
+    { "SidePages", GTK_STOCK_DND_MULTIPLE, N_("_Thumbnails"), "<control><alt>2", N_("The pages in thumbnails in the side panel"), G_CALLBACK(a_side_pages) },
+    { "SideMarks", DOG_STOCK_BOOKMARK, N_("_Bookmarks"), "<control><alt>3", N_("The bookmarks in the side panel"), G_CALLBACK(a_side_marks) },
+    { "FocusSide", NULL, N_("Go to the Side _Panel"), "<control>F6", N_("The keyboard goes to the side panel, and back"), G_CALLBACK(a_focus_side) },
+    { "SideMenu", NULL, N_("Side Pa_nel Shows"), NULL, NULL, NULL },
 
     { "Shortcuts", NULL,             N_("_Keyboard Shortcuts"), "F1", NULL, G_CALLBACK(a_shortcuts) },
     { "About",     GTK_STOCK_ABOUT,  N_("_About"), NULL, NULL, G_CALLBACK(a_about) },
 };
 
 static const GtkToggleActionEntry toggles[] = {
+    { "Sidebar", GTK_STOCK_INDEX, N_("Side _Panel"), "F9", N_("Contents, thumbnails and bookmarks on the left"), G_CALLBACK(a_sidebar), FALSE },
     { "FitWidth", DOG_STOCK_FIT_WIDTH, N_("Fit _Width"), "<control>2", N_("The page as wide as the window"), G_CALLBACK(a_fit_width), FALSE },
     { "FitPage",  DOG_STOCK_FIT_PAGE,  N_("Fit _Page"),  "<control>1", N_("The whole page in the window, top to bottom"), G_CALLBACK(a_fit_page), FALSE },
     { "Dual",     DOG_STOCK_DUAL,      N_("_Dual Page"), "<control>3", N_("Two pages side by side, like an open book"), G_CALLBACK(a_dual), FALSE },
@@ -532,6 +606,9 @@ static const char *ui_xml =
 "   <menuitem action='ZoomIn'/><menuitem action='ZoomOut'/><menuitem action='ZoomReal'/>"
 "   <separator/><menuitem action='FitPage'/><menuitem action='FitWidth'/>"
 "   <menuitem action='Dual'/>"
+"   <separator/><menuitem action='Sidebar'/>"
+"   <menu action='SideMenu'><menuitem action='SideIndex'/><menuitem action='SidePages'/><menuitem action='SideMarks'/></menu>"
+"   <menuitem action='FocusSide'/>"
 "   <separator/><menuitem action='Fullscreen'/><menuitem action='ToolbarCompact'/>"
 "  </menu>"
 "  <menu action='GoMenu'>"
@@ -549,6 +626,7 @@ static const char *ui_xml =
 " </menubar>"
 " <toolbar name='Toolbar'>"
 "  <toolitem action='Open'/><toolitem action='Reload'/>"
+"  <separator/><toolitem action='Sidebar'/>"
 "  <separator/>"
 "  <toolitem action='Back'/><toolitem action='Forward'/>"
 "  <toolitem action='FirstPage'/><toolitem action='PrevPage'/>"
@@ -669,6 +747,14 @@ save_place(DogWindow *w)
         return;
     history_set(w->doc->path, view_page(w->view), view_zoom(w->view), view_fit(w->view),
                 view_dual(w->view));
+}
+
+static void
+on_paned_moved(GObject *o, GParamSpec *ps, DogWindow *w)
+{
+    GtkWidget *side = gtk_paned_get_child1(GTK_PANED(w->paned));
+    if (gtk_widget_get_visible(side) && GTK_WIDGET_REALIZED(side))
+        prefs.sidebar_width = gtk_paned_get_position(GTK_PANED(w->paned));
 }
 
 static gboolean
@@ -797,10 +883,9 @@ menu_item(GtkWidget *menu, const char *stock, const char *label, const char *acc
     return mi;
 }
 
-static void
-on_page_menu(GdkEventButton *ev, int page, double y, int mark, gpointer data)
+void
+dog_page_menu(DogWindow *w, GdkEventButton *ev, int page, double y, int mark)
 {
-    DogWindow *w = data;
     GtkWidget *menu = gtk_menu_new();
     MenuCtx   *c = g_new(MenuCtx, 1);
 
@@ -823,6 +908,12 @@ on_page_menu(GdkEventButton *ev, int page, double y, int mark, gpointer data)
 }
 
 static void
+on_page_menu(GdkEventButton *ev, int page, double y, int mark, gpointer data)
+{
+    dog_page_menu(data, ev, page, y, mark);
+}
+
+static void
 on_destroy(GtkWidget *win, DogWindow *w)
 {
     save_place(w);
@@ -833,6 +924,7 @@ on_destroy(GtkWidget *win, DogWindow *w)
         g_object_unref(w->monitor);
     }
     marks_free(w);
+    sidebar_free(w);
     view_free(w->view);
     if (w->doc)
         doc_unref(w->doc);
@@ -878,6 +970,7 @@ dog_window_new(void)
     g_object_set(act(w, "FirstPage"), "short-label", _("First"), NULL);
     g_object_set(act(w, "LastPage"), "short-label", _("Last"), NULL);
     g_object_set(act(w, "AddMark"), "short-label", _("Bookmark"), NULL);
+    g_object_set(act(w, "Sidebar"), "short-label", _("Panel"), NULL);
     g_object_set(act(w, "ManageMarks"), "short-label", _("Bookmarks"), NULL);
 
     w->ui = gtk_ui_manager_new();
@@ -914,7 +1007,7 @@ dog_window_new(void)
     gtk_drag_dest_set(view_area(w->view), GTK_DEST_DEFAULT_ALL, drop, 1, GDK_ACTION_COPY);
     g_signal_connect(view_area(w->view), "drag-data-received", G_CALLBACK(on_drop), w);
 
-    /* barra de estado: archivo | página | zoom */
+    /* barra de estado: archivo | formato y tamaño | hoja | página | zoom */
     status = gtk_hbox_new(FALSE, 12);
     gtk_container_set_border_width(GTK_CONTAINER(status), 2);
     w->file_label = gtk_label_new("");
@@ -922,10 +1015,19 @@ dog_window_new(void)
     gtk_label_set_ellipsize(GTK_LABEL(w->file_label), PANGO_ELLIPSIZE_MIDDLE);
     w->page_label = gtk_label_new("");
     w->zoom_label = gtk_label_new("");
+    w->info_label = gtk_label_new("");
+    w->paper_label = gtk_label_new("");
+    gtk_widget_set_tooltip_text(w->info_label, _("Format and size of the file"));
+    gtk_widget_set_tooltip_text(w->paper_label, _("Paper size of this page"));
     gtk_label_set_width_chars(GTK_LABEL(w->zoom_label), 6);
     gtk_misc_set_alignment(GTK_MISC(w->zoom_label), 1, .5);
     gtk_box_pack_start(GTK_BOX(status), w->file_label, TRUE, TRUE, 4);
+    gtk_box_pack_start(GTK_BOX(status), w->info_label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(status), gtk_vseparator_new(), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(status), w->paper_label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(status), gtk_vseparator_new(), FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(status), w->page_label, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(status), gtk_vseparator_new(), FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(status), w->zoom_label, FALSE, FALSE, 4);
     frame = gtk_frame_new(NULL);
     gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_IN);
@@ -935,11 +1037,20 @@ dog_window_new(void)
     w->vbox = gtk_vbox_new(FALSE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), w->menubar, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), w->toolbar, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(w->vbox), view_widget(w->view), TRUE, TRUE, 0);
+    /* panel lateral | páginas */
+    w->paned = gtk_hpaned_new();
+    gtk_paned_pack1(GTK_PANED(w->paned), sidebar_new(w), FALSE, FALSE);
+    gtk_paned_pack2(GTK_PANED(w->paned), view_widget(w->view), TRUE, TRUE);
+    gtk_paned_set_position(GTK_PANED(w->paned), prefs.sidebar_width);
+    g_signal_connect(w->paned, "notify::position", G_CALLBACK(on_paned_moved), w);
+    gtk_box_pack_start(GTK_BOX(w->vbox), w->paned, TRUE, TRUE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), frame, FALSE, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(w->win), w->vbox);
     gtk_widget_show_all(w->vbox);
     sync_compact(w);
+    sidebar_show_tab(w, prefs.sidebar_tab);
+    gtk_widget_set_visible(gtk_paned_get_child1(GTK_PANED(w->paned)), prefs.sidebar);
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Sidebar")), prefs.sidebar);
 
     g_signal_connect(w->win, "key-press-event", G_CALLBACK(on_key_press), w);
     g_signal_connect(w->win, "configure-event", G_CALLBACK(on_configure), w);

@@ -109,6 +109,10 @@ fill(GtkTreeStore *st, DogWindow *w)
     row(st, &sec, _("Add a bookmark where you click"), _("Right click"));
     row(st, &sec, _("See a bookmark's text"), _("Mouse over its red ribbon"));
 
+    sec = section(st, _("In the side panel"));
+    row(st, &sec, _("Go to the chapter, page or bookmark"), _("Click, arrows"));
+    row(st, &sec, _("Rename / remove the bookmark"), _("F2 / Delete"));
+
     sec = section(st, _("In Manage Bookmarks"));
     row(st, &sec, _("Go to the bookmark"), _("Enter, double click"));
     row(st, &sec, _("Rename / remove"), _("F2 / Delete"));

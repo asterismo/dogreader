@@ -5,6 +5,8 @@
  * Licencia: GNU GPL v3 o posterior. Ver COPYING.
  */
 #include <string.h>
+#include <math.h>
+#include <glib/gstdio.h>
 #include "dogreader.h"
 
 DogDoc *
@@ -66,6 +68,15 @@ doc_open(const char *path, const char *password, GError **err)
      * exámenes abiertos, el título interno del PDF («untitled»,
      * «Microsoft Word - …») no sirve para distinguirlos */
     d->title = g_filename_display_basename(abs);
+    {
+        GStatBuf st;
+        char    *v = poppler_document_get_pdf_version_string(pdf);
+        d->size = g_stat(abs, &st) == 0 ? (gint64)st.st_size : 0;
+        /* poppler dice «PDF-1.7» */
+        d->format = v && g_str_has_prefix(v, "PDF-") ? g_strdup_printf("PDF %s", v + 4)
+                                                     : g_strdup("PDF");
+        g_free(v);
+    }
     return d;
 }
 
@@ -98,6 +109,7 @@ doc_unref(DogDoc *d)
     g_free(d->uri);
     g_free(d->title);
     g_free(d->password);
+    g_free(d->format);
     g_free(d);
 }
 
@@ -151,4 +163,26 @@ doc_find_label(DogDoc *d, const char *text)
         if (d->labels[i] && g_ascii_strcasecmp(d->labels[i], text) == 0)
             return i;
     return -1;
+}
+
+/* El nombre de la hoja, si es una de las comunes, y su medida en mm */
+char *
+doc_paper_name(double w, double h)
+{
+    static const struct { const char *name; double w, h; } papers[] = {
+        { "A3", 297, 420 }, { "A4", 210, 297 }, { "A5", 148, 210 }, { "A6", 105, 148 },
+        { "B5", 176, 250 }, { N_("Letter"), 215.9, 279.4 }, { N_("Legal"), 215.9, 355.6 },
+        { N_("Oficio"), 216, 330 },
+    };
+    double mw = w * 25.4 / 72, mh = h * 25.4 / 72;
+    guint  i;
+
+    for (i = 0; i < G_N_ELEMENTS(papers); i++) {
+        gboolean port = fabs(mw - papers[i].w) < 3 && fabs(mh - papers[i].h) < 3;
+        gboolean land = fabs(mh - papers[i].w) < 3 && fabs(mw - papers[i].h) < 3;
+        if (port || land)
+            return g_strdup_printf(land ? _("%s landscape, %.0f × %.0f mm") : "%s, %.0f × %.0f mm",
+                                   _(papers[i].name), mw, mh);
+    }
+    return g_strdup_printf("%.0f × %.0f mm", mw, mh);
 }

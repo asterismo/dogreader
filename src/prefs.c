@@ -8,7 +8,7 @@
 
 #define HISTORY_MAX 300   /* documentos que se recuerdan */
 
-DogPrefs prefs = { 900, 700, FALSE, FIT_WIDTH, 1.0, NULL };
+DogPrefs prefs = { 900, 700, FALSE, FIT_WIDTH, 1.0, NULL, FALSE, 200, 1 };
 
 static char *
 conf_path(const char *name)
@@ -59,6 +59,15 @@ prefs_load(void)
             prefs.zoom = z;
         g_clear_error(&e);
         prefs.last_dir = g_key_file_get_string(kf, "archivos", "ultima_carpeta", NULL);
+        prefs.sidebar = g_key_file_get_boolean(kf, "panel", "visible", NULL);
+        n = g_key_file_get_integer(kf, "panel", "ancho", &e);
+        if (!e)
+            prefs.sidebar_width = CLAMP(n, 120, 600);
+        g_clear_error(&e);
+        n = g_key_file_get_integer(kf, "panel", "pestana", &e);
+        if (!e)
+            prefs.sidebar_tab = CLAMP(n, 0, 2);
+        g_clear_error(&e);
     }
     g_key_file_free(kf);
     g_free(path);
@@ -77,6 +86,9 @@ prefs_save(void)
     g_key_file_set_double(kf, "vista", "zoom", prefs.zoom);
     if (prefs.last_dir)
         g_key_file_set_string(kf, "archivos", "ultima_carpeta", prefs.last_dir);
+    g_key_file_set_boolean(kf, "panel", "visible", prefs.sidebar);
+    g_key_file_set_integer(kf, "panel", "ancho", prefs.sidebar_width);
+    g_key_file_set_integer(kf, "panel", "pestana", prefs.sidebar_tab);
     save_keyfile(kf, "dogreader.conf");
     g_key_file_free(kf);
 }
