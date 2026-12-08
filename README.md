@@ -188,7 +188,9 @@ etapas siguientes (ver [Plan](#plan)).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
 
-<p align="center"><img src="data/screenshots/buscar.png" alt="Buscar: las coincidencias en amarillo y la actual en naranja" width="640"></p>
+| Seleccionar texto | Buscar |
+|---|---|
+| <img src="data/screenshots/seleccion.png" width="390" alt="Texto seleccionado en tres renglones"> | <img src="data/screenshots/buscar.png" width="390" alt="Buscar: las coincidencias en amarillo y la actual en naranja"> |
 
 <p align="center"><img src="data/screenshots/panel.png" alt="El panel lateral con el índice" width="640"></p>
 
