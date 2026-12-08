@@ -10,8 +10,9 @@
  * se guarda una «huella» (tamaño y md5 del principio del archivo), así si
  * el PDF se mueve o se renombra, sus marcadores lo encuentran igual.
  *
- * Los cambios quedan en memoria hasta Guardar (Ctrl+S); al cerrar la
- * ventana, si hay cambios sin guardar, pregunta.
+ * Los cambios quedan en memoria hasta Guardar (Ctrl+S, que guarda también
+ * los campos del formulario en el PDF); al cerrar la ventana, si hay
+ * cambios sin guardar, pregunta (window.c).
  */
 #include <string.h>
 #include <glib/gstdio.h>
@@ -208,33 +209,6 @@ marks_save(DogWindow *w)
     return ok;
 }
 
-gboolean
-marks_ask_save(DogWindow *w)
-{
-    GtkWidget *d;
-    char      *name;
-    int        r;
-
-    if (!w->doc || !w->marks_dirty)
-        return TRUE;
-    gtk_window_present(GTK_WINDOW(w->win));
-    name = g_filename_display_basename(w->doc->path);
-    d = gtk_message_dialog_new(GTK_WINDOW(w->win), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
-                               GTK_BUTTONS_NONE, _("Save the bookmarks of «%s»?"), name);
-    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d),
-        _("They are kept by DogReader, not in the PDF: the file is not changed."));
-    gtk_dialog_add_buttons(GTK_DIALOG(d), _("Do_n't Save"), GTK_RESPONSE_NO,
-                           GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
-                           GTK_STOCK_SAVE, GTK_RESPONSE_YES, NULL);
-    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_YES);
-    r = gtk_dialog_run(GTK_DIALOG(d));
-    gtk_widget_destroy(d);
-    g_free(name);
-    if (r == GTK_RESPONSE_YES)
-        return marks_save(w);
-    return r == GTK_RESPONSE_NO;
-}
-
 /* ---- agregar, cambiar, quitar ---------------------------------------- */
 
 /* El texto del marcador; NULL si se cancela */
@@ -397,9 +371,8 @@ marks_update_ui(DogWindow *w)
         g_free(esc);
     }
     {
-        GtkAction *save = gtk_action_group_get_action(w->ag, "SaveMarks");
         gboolean   has = w->doc != NULL;
-        gtk_action_set_sensitive(save, has && w->marks_dirty);
+        dog_window_update_title(w);   /* el asterisco y Guardar */
         gtk_action_set_sensitive(gtk_action_group_get_action(w->ag, "AddMark"), has);
         gtk_action_set_sensitive(gtk_action_group_get_action(w->ag, "ManageMarks"), has);
         gtk_action_set_sensitive(gtk_action_group_get_action(w->ag, "PrevMark"), has && w->marks->len);

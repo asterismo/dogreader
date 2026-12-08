@@ -224,7 +224,7 @@ update_thumbs(gpointer data)
             double       sc = thumb_scale(s, i);
             GdkRectangle r = { 0, 0, THUMB_W, MAX(1, (int)(s->w->doc->ph[i] * sc + .5)) };
             render_request(s->owner, s->w->doc, s->gen, i, sc, &r, FALSE,
-                           300 + (i >= first && i <= last ? 0 : 50) + i - first);
+                           300 + (i >= first && i <= last ? 0 : 50) + i - first, 0);
         }
     }
     /* las lejanas se liberan */
@@ -608,6 +608,21 @@ sidebar_page_changed(DogWindow *w)
         gtk_tree_path_free(p);
     }
     s->syncing = FALSE;
+}
+
+/* La página cambió (un campo completado, un comentario): su miniatura,
+ * de nuevo */
+void
+sidebar_page_dirty(DogWindow *w, int page)
+{
+    DogSidebar *s = w->side;
+    GtkTreeIter it;
+
+    if (!s || !w->doc)
+        return;
+    if (gtk_tree_model_iter_nth_child(GTK_TREE_MODEL(s->thumbs), &it, NULL, page))
+        gtk_list_store_set(s->thumbs, &it, T_PIXBUF, NULL, -1);
+    schedule_thumbs(s);
 }
 
 void

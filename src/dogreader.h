@@ -35,6 +35,7 @@ typedef struct {
     char            *password;
     char            *format;       /* «PDF 1.7» */
     gint64           size;         /* bytes del archivo */
+    gboolean         modified;     /* campos completados sin guardar */
     int              refs;
 } DogDoc;
 
@@ -48,6 +49,7 @@ PopplerPage *doc_page(DogDoc *d, int i);   /* con el lock tomado; no hacer unref
 char        *doc_page_label(DogDoc *d, int i);
 int          doc_find_label(DogDoc *d, const char *text);   /* -1 si no está */
 char        *doc_paper_name(double w, double h);   /* «A4, 210 × 297 mm» */
+gboolean     doc_save(DogDoc *d, const char *path, GError **err);   /* forms.c */
 
 /* ---- el texto de las páginas (text.c) -------------------------------- */
 
@@ -79,6 +81,7 @@ void       text_paint_range(PageText *t, int a, int b, cairo_t *cr, double ox, d
 typedef struct {
     guint            owner;        /* la vista que lo pidió */
     guint            gen;          /* para descartar lo viejo */
+    guint            stamp;        /* versión de la página (cambia al completar un campo) */
     int              page;
     double           scale;        /* píxeles por punto */
     GdkRectangle     rect;         /* parte de la página, en píxeles a esa escala */
@@ -93,7 +96,7 @@ guint render_owner_new(RenderDone done, gpointer data);
 void  render_owner_free(guint owner);
 /* prio: menor primero */
 void  render_request(guint owner, DogDoc *doc, guint gen, int page, double scale,
-                     const GdkRectangle *rect, gboolean low, int prio);
+                     const GdkRectangle *rect, gboolean low, int prio, guint stamp);
 void  render_drop_old(guint owner, guint gen);   /* olvida lo pedido antes de gen */
 void  render_job_free(RenderJob *job);
 gsize render_bytes(void);                       /* para la barra de estado de depuración */
@@ -111,6 +114,9 @@ typedef struct {
 
 /* clic derecho en la página: mark es el marcador que está ahí, o -1 */
 typedef void (*ViewMenuFunc)(GdkEventButton *ev, int page, double y, int mark, gpointer data);
+/* clic en un campo de formulario; r: dónde está, en la ventana de la vista */
+typedef void (*ViewFormFunc)(int page, PopplerFormField *field, const GdkRectangle *r,
+                             GdkEventButton *ev, gpointer data);
 
 typedef struct _DogView DogView;
 typedef struct _DogSidebar DogSidebar;
@@ -135,6 +141,10 @@ void       view_clear_selection(DogView *v);
 /* lo encontrado al buscar: por página, un GArray de DogRect (o NULL) */
 void       view_set_find(DogView *v, GPtrArray *pages, int cur_page, int cur_idx);
 void       view_show_rect(DogView *v, int page, const DogRect *r);
+/* formularios */
+void       view_set_form_cb(DogView *v, ViewFormFunc cb, gpointer data);
+void       view_page_changed(DogView *v, int page);
+void       view_forget_fields(DogView *v);
 
 int        view_page(DogView *v);         /* la página que se está leyendo */
 void       view_go_page(DogView *v, int page);     /* arriba de esa página */
@@ -181,6 +191,7 @@ typedef struct {
     GtkActionGroup *marks_ag;
     guint           marks_merge;
     GtkWidget      *marks_win;      /* Administrar marcadores */
+    gint64          saved_at;       /* cuándo se guardó (para no recargar lo propio) */
     GtkListStore   *marks_store;
 } DogWindow;
 
@@ -191,7 +202,11 @@ int        dog_window_count(void);
 
 /* ---- atajos (shortcuts.c), íconos (icons.c), preferencias (prefs.c) -- */
 
-gboolean dog_window_close(DogWindow *w);   /* FALSE si se canceló (marcadores sin guardar) */
+gboolean dog_window_close(DogWindow *w);   /* FALSE si se canceló (cambios sin guardar) */
+void     dog_window_update_title(DogWindow *w);
+gboolean dog_window_save(DogWindow *w);    /* el PDF (si cambió) y los marcadores */
+void     forms_activate(int page, PopplerFormField *f, const GdkRectangle *r, GdkEventButton *ev,
+                        gpointer data);
 
 /* ---- marcadores (marks.c) -------------------------------------------- */
 
@@ -199,7 +214,6 @@ void     marks_init(DogWindow *w);
 void     marks_free(DogWindow *w);
 void     marks_load(DogWindow *w);           /* los del documento abierto */
 gboolean marks_save(DogWindow *w);
-gboolean marks_ask_save(DogWindow *w);       /* al cerrar; FALSE: cancelar */
 void     marks_add(DogWindow *w, int page, double y);
 void     marks_edit(DogWindow *w, int i);
 void     marks_remove(DogWindow *w, int i);
@@ -226,6 +240,7 @@ GtkWidget *sidebar_new(DogWindow *w);
 void       sidebar_set_doc(DogWindow *w);
 void       sidebar_page_changed(DogWindow *w);
 void       sidebar_marks_changed(DogWindow *w);
+void       sidebar_page_dirty(DogWindow *w, int page);
 void       sidebar_show_tab(DogWindow *w, int tab);   /* 0 índice, 1 páginas, 2 marcadores */
 int        sidebar_tab(DogWindow *w);
 void       sidebar_focus(DogWindow *w);

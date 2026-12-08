@@ -163,28 +163,29 @@ render_owner_free(guint owner)
 }
 
 static gboolean
-same(const RenderJob *a, guint owner, int page, double scale, const GdkRectangle *r, gboolean low)
+same(const RenderJob *a, guint owner, int page, double scale, const GdkRectangle *r, gboolean low,
+     guint stamp)
 {
-    return a->owner == owner && a->page == page && a->scale == scale && a->low == low &&
+    return a->stamp == stamp && a->owner == owner && a->page == page && a->scale == scale && a->low == low &&
            a->rect.x == r->x && a->rect.y == r->y && a->rect.width == r->width &&
            a->rect.height == r->height;
 }
 
 void
 render_request(guint owner, DogDoc *doc, guint gen, int page, double scale,
-               const GdkRectangle *rect, gboolean low, int prio)
+               const GdkRectangle *rect, gboolean low, int prio, guint stamp)
 {
     GList   *l;
     Pending *p;
 
     g_mutex_lock(&qlock);
-    if (running && same(&running->job, owner, page, scale, rect, low)) {
+    if (running && same(&running->job, owner, page, scale, rect, low, stamp)) {
         g_mutex_unlock(&qlock);
         return;
     }
     for (l = queue; l; l = l->next) {
         p = l->data;
-        if (same(&p->job, owner, page, scale, rect, low)) {
+        if (same(&p->job, owner, page, scale, rect, low, stamp)) {
             p->job.gen = gen;    /* sigue haciendo falta */
             p->prio = prio;
             queue = g_list_sort(queue, by_prio);
@@ -199,6 +200,7 @@ render_request(guint owner, DogDoc *doc, guint gen, int page, double scale,
     p->job.scale = scale;
     p->job.rect = *rect;
     p->job.low = low;
+    p->job.stamp = stamp;
     p->doc = doc_ref(doc);
     p->prio = prio;
     p->seq = next_seq++;

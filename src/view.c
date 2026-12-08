@@ -35,6 +35,10 @@ typedef struct {
     GdkRectangle     hi_rect;      /* qué parte de la página tiene hi, a hi_scale */
     GList           *links;        /* PopplerLinkMapping*, coordenadas de poppler */
     gboolean         links_done;
+    GList           *fields;       /* PopplerFormFieldMapping* (campos de formulario) */
+    gboolean         fields_done;
+    guint            ver;          /* sube cuando la página cambia (campos, comentarios) */
+    gboolean         stale;        /* lo dibujado es de antes del cambio */
 } PageCache;
 
 typedef struct {
@@ -80,6 +84,9 @@ struct _DogView {
     int            find_page, find_idx;
     ViewMenuFunc   menu_cb;
     gpointer       menu_data;
+    ViewFormFunc   form_cb;
+    gpointer       form_data;
+    GdkCursor     *ibeam, *cur_cursor;
 };
 
 /* la cinta roja de un marcador, en el margen izquierdo de la página */
@@ -148,6 +155,7 @@ cache_clear_page(PageCache *c, gboolean lo_too)
             poppler_page_free_link_mapping(c->links);
         c->links = NULL;
         c->links_done = FALSE;
+        /* los campos no: pueden estar a medio editar; se liberan con el documento */
     }
 }
 
@@ -158,8 +166,11 @@ cache_free(DogView *v)
 
     if (!v->cache)
         return;
-    for (i = 0; i < v->doc->n_pages; i++)
+    for (i = 0; i < v->doc->n_pages; i++) {
         cache_clear_page(&v->cache[i], TRUE);
+        if (v->cache[i].fields)
+            poppler_page_free_form_field_mapping(v->cache[i].fields);
+    }
     g_free(v->cache);
     v->cache = NULL;
 }
@@ -440,15 +451,15 @@ request_page(DogView *v, int i, int prio, gboolean visible)
         double ls = MIN(s, LO_MAX / MAX(v->doc->pw[i], v->doc->ph[i]));
         GdkRectangle r = { 0, 0, MAX(1, (int)(v->doc->pw[i] * ls + .5)),
                            MAX(1, (int)(v->doc->ph[i] * ls + .5)) };
-        render_request(v->owner, v->doc, v->gen, i, ls, &r, TRUE, prio);
+        render_request(v->owner, v->doc, v->gen, i, ls, &r, TRUE, prio, c->ver);
     }
     wanted_rect(v, i, &want);
-    if (c->hi && c->hi_scale == s) {
+    if (c->hi && c->hi_scale == s && !c->stale) {
         if (!visible || !visible_part(v, i, &seen) || covers(&c->hi_rect, &seen))
             if (!visible || covers(&c->hi_rect, &want) || covers(&c->hi_rect, &seen))
                 return;
     }
-    render_request(v->owner, v->doc, v->gen, i, s, &want, FALSE, prio + 100);
+    render_request(v->owner, v->doc, v->gen, i, s, &want, FALSE, c->stale ? prio : prio + 100, c->ver);
 }
 
 static gboolean
@@ -508,6 +519,10 @@ on_rendered(RenderJob *job, gpointer data)
         return;
     }
     c = &v->cache[job->page];
+    if (job->stamp != c->ver) {   /* de antes de completar un campo */
+        render_job_free(job);
+        return;
+    }
     if (job->low) {
         if (c->lo)
             cairo_surface_destroy(c->lo);
@@ -519,6 +534,13 @@ on_rendered(RenderJob *job, gpointer data)
         c->hi = cairo_surface_reference(job->surface);
         c->hi_scale = job->scale;
         c->hi_rect = job->rect;
+        if (job->scale == s && c->stale) {
+            c->stale = FALSE;
+            /* la versión chica era la vieja: que se vuelva a hacer */
+            if (c->lo)
+                cairo_surface_destroy(c->lo);
+            c->lo = NULL;
+        }
     }
     r = v->pos[job->page];
     render_job_free(job);
@@ -540,6 +562,8 @@ paint_surface(cairo_t *cr, cairo_surface_t *s, double x, double y, double f)
     cairo_paint(cr);
     cairo_restore(cr);
 }
+
+static void paint_fields(DogView *v, cairo_t *cr, int i, int x, int y);
 
 /* el orden de la selección: (pa, ia) antes que (pb, ib) */
 static void
@@ -620,6 +644,7 @@ draw_page(DogView *v, cairo_t *cr, int i, int x, int y)
     }
     cairo_restore(cr);
 
+    paint_fields(v, cr, i, x, y);
     paint_find(v, cr, i, x, y);
     paint_selection(v, cr, i, x, y);
 
@@ -891,6 +916,77 @@ page_links(DogView *v, int i)
     return c->links;
 }
 
+/* Los campos de formulario de la página; wait: esperar al hilo (al hacer
+ * clic) o probar de nuevo después (al mover el mouse) */
+static GList *
+page_fields(DogView *v, int i, gboolean wait)
+{
+    PageCache *c = &v->cache[i];
+
+    if (!c->fields_done) {
+        PopplerPage *p;
+        if (wait)
+            doc_lock(v->doc);
+        else if (!doc_trylock(v->doc))
+            return NULL;
+        p = doc_page(v->doc, i);
+        c->fields = p ? poppler_page_get_form_field_mapping(p) : NULL;
+        doc_unlock(v->doc);
+        c->fields_done = TRUE;
+    }
+    return c->fields;
+}
+
+static PopplerFormFieldMapping *
+field_at(DogView *v, double wx, double wy, int *page, gboolean wait)
+{
+    double px, py, h;
+    int    i = point_at(v, wx, wy, &px, &py);
+    GList *l;
+
+    if (px < 0 || py < 0 || px > v->doc->pw[i] || py > v->doc->ph[i])
+        return NULL;
+    h = v->doc->ph[i];
+    for (l = page_fields(v, i, wait); l; l = l->next) {
+        PopplerFormFieldMapping *m = l->data;
+        if (px >= m->area.x1 && px <= m->area.x2 && h - py >= m->area.y1 && h - py <= m->area.y2) {
+            *page = i;
+            return m;
+        }
+    }
+    return NULL;
+}
+
+/* un tono celeste suave sobre los campos que se pueden completar, para
+ * que se vean (como en Evince) */
+static void
+paint_fields(DogView *v, cairo_t *cr, int i, int x, int y)
+{
+    PageCache *c = &v->cache[i];
+    double     s = scale_of(v), h = v->doc->ph[i];
+    GList     *l;
+
+    if (!c->fields_done)
+        page_fields(v, i, FALSE);
+    for (l = c->fields; l; l = l->next) {
+        PopplerFormFieldMapping *m = l->data;
+        PopplerFormFieldType     t = poppler_form_field_get_field_type(m->field);
+        if (t == POPPLER_FORM_FIELD_UNKNOWN || t == POPPLER_FORM_FIELD_SIGNATURE ||
+            poppler_form_field_is_read_only(m->field))
+            continue;
+        if (t == POPPLER_FORM_FIELD_BUTTON &&
+            poppler_form_field_button_get_button_type(m->field) == POPPLER_FORM_BUTTON_PUSH)
+            continue;
+        cairo_rectangle(cr, x + m->area.x1 * s, y + (h - m->area.y2) * s,
+                        (m->area.x2 - m->area.x1) * s, (m->area.y2 - m->area.y1) * s);
+    }
+    cairo_set_source_rgba(cr, .45, .65, 1, .16);
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgba(cr, .25, .45, .85, .35);
+    cairo_set_line_width(cr, 1);
+    cairo_stroke(cr);
+}
+
 static PopplerLinkMapping *
 link_at(DogView *v, double wx, double wy, int *page)
 {
@@ -1069,6 +1165,22 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
     }
     if (ev->button != 1 && ev->button != 2)
         return FALSE;
+    if (ev->button == 1 && v->form_cb) {   /* un campo del formulario */
+        int                      fpage;
+        PopplerFormFieldMapping *m = field_at(v, ev->x, ev->y, &fpage, TRUE);
+        if (m && !poppler_form_field_is_read_only(m->field) &&
+            poppler_form_field_get_field_type(m->field) != POPPLER_FORM_FIELD_SIGNATURE &&
+            poppler_form_field_get_field_type(m->field) != POPPLER_FORM_FIELD_UNKNOWN) {
+            GdkRectangle r;
+            double       sc = scale_of(v), h = v->doc->ph[fpage];
+            r.x = v->pos[fpage].x + xoff(v) - (int)v->hadj->value + (int)(m->area.x1 * sc);
+            r.y = v->pos[fpage].y - (int)v->vadj->value + (int)((h - m->area.y2) * sc);
+            r.width = MAX(1, (int)((m->area.x2 - m->area.x1) * sc));
+            r.height = MAX(1, (int)((m->area.y2 - m->area.y1) * sc));
+            v->form_cb(fpage, m->field, &r, ev, v->form_data);
+            return TRUE;
+        }
+    }
     v->dragging = TRUE;
     v->dragged = FALSE;
     v->selecting = FALSE;
@@ -1159,10 +1271,23 @@ on_motion(GtkWidget *w, GdkEventMotion *ev, DogView *v)
         gdk_event_request_motions(ev);
         return TRUE;
     }
-    link = link_at(v, ev->x, ev->y, &page) != NULL;
-    if (link != v->over_link) {
-        v->over_link = link;
-        gdk_window_set_cursor(w->window, link ? v->hand : NULL);
+    {
+        PopplerFormFieldMapping *m = field_at(v, ev->x, ev->y, &page, FALSE);
+        GdkCursor               *cur = NULL;
+        link = FALSE;
+        if (m && !poppler_form_field_is_read_only(m->field)) {
+            PopplerFormFieldType t = poppler_form_field_get_field_type(m->field);
+            cur = t == POPPLER_FORM_FIELD_TEXT ? v->ibeam : v->hand;
+            link = TRUE;
+        } else if (link_at(v, ev->x, ev->y, &page)) {
+            cur = v->hand;
+            link = TRUE;
+        }
+        if (link != v->over_link || cur != v->cur_cursor) {
+            v->over_link = link;
+            v->cur_cursor = cur;
+            gdk_window_set_cursor(w->window, cur);
+        }
     }
     gdk_event_request_motions(ev);
     return FALSE;
@@ -1277,6 +1402,7 @@ view_new(void)
     v->owner = render_owner_new(on_rendered, v);
     v->tc = text_cache_new();
     v->hand = gdk_cursor_new(GDK_HAND2);
+    v->ibeam = gdk_cursor_new(GDK_XTERM);
     v->grab = gdk_cursor_new(GDK_FLEUR);
 
     v->hadj = GTK_ADJUSTMENT(gtk_adjustment_new(0, 0, 1, 40, 100, 1));
@@ -1339,6 +1465,7 @@ view_free(DogView *v)
     g_array_free(v->back, TRUE);
     g_array_free(v->fwd, TRUE);
     gdk_cursor_unref(v->hand);
+    gdk_cursor_unref(v->ibeam);
     gdk_cursor_unref(v->grab);
     if (v->logo)
         g_object_unref(v->logo);
@@ -1677,4 +1804,41 @@ view_show_rect(DogView *v, int page, const DogRect *r)
     }
     if (x0 < v->hadj->value || x1 > v->hadj->value + area_w(v))
         gtk_adjustment_set_value(v->hadj, CLAMP(x0 - area_w(v) / 3.0, 0, v->hadj->upper - v->hadj->page_size));
+}
+
+/* ---- formularios ----------------------------------------------------- */
+
+void
+view_set_form_cb(DogView *v, ViewFormFunc cb, gpointer data)
+{
+    v->form_cb = cb;
+    v->form_data = data;
+}
+
+/* La página cambió (un campo completado): se vuelve a dibujar, mostrando
+ * mientras tanto lo que había */
+void
+view_page_changed(DogView *v, int page)
+{
+    if (!v->doc || page < 0 || page >= v->doc->n_pages)
+        return;
+    v->cache[page].ver++;
+    v->cache[page].stale = TRUE;
+    schedule_update(v);
+}
+
+/* Para dejar de mostrar los campos (antes de un guardado y recarga) */
+void
+view_forget_fields(DogView *v)
+{
+    int i;
+
+    if (!v->doc)
+        return;
+    for (i = 0; i < v->doc->n_pages; i++) {
+        if (v->cache[i].fields)
+            poppler_page_free_form_field_mapping(v->cache[i].fields);
+        v->cache[i].fields = NULL;
+        v->cache[i].fields_done = FALSE;
+    }
 }
