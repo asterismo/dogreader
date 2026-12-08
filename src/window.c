@@ -71,6 +71,18 @@ update_actions(DogWindow *w)
         gtk_action_set_sensitive(act(w, "ZoomIn"), view_zoom(w->view) < 7.99);
         gtk_action_set_sensitive(act(w, "ZoomOut"), view_zoom(w->view) > .101);
     }
+    {   /* corregir y formularios, solo en PDF; buscar, donde hay texto */
+        static const char *pdf_only[] = { "AnnotBar", "ToolNote", "ToolHighlight", "ToolUnderline",
+                                          "ToolStrike", "ToolRect", "ToolCircle", NULL };
+        gboolean pdf = doc_is_pdf(w->doc), text = doc_has_text(w->doc);
+        for (i = 0; pdf_only[i]; i++)
+            gtk_action_set_sensitive(act(w, pdf_only[i]), pdf);
+        if (!pdf && w->annotbar && gtk_toggle_action_get_active(GTK_TOGGLE_ACTION(act(w, "AnnotBar"))))
+            gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "AnnotBar")), FALSE);
+        for (i = 0; i < 4; i++)
+            gtk_action_set_sensitive(act(w, ((const char *[]){ "Find", "FindNext", "FindPrev", "SelectAll" })[i]),
+                                     text);
+    }
     gtk_action_set_sensitive(act(w, "Copy"), view_has_selection(w->view));
     gtk_action_set_sensitive(act(w, "Back"), view_can_history(w->view, -1));
     gtk_action_set_sensitive(act(w, "Forward"), view_can_history(w->view, 1));
@@ -113,7 +125,9 @@ on_view_changed(DogView *v, DogWindow *w)
         g_free(s);
         g_free(label);
         g_free(num);
-        s = doc_paper_name(w->doc->pw[p], w->doc->ph[p]);
+        s = w->doc->pixels ? g_strdup_printf(_("%.0f × %.0f pixels"), w->doc->pw[p] * 96 / 72,
+                                             w->doc->ph[p] * 96 / 72)
+                           : doc_paper_name(w->doc->pw[p], w->doc->ph[p]);
         gtk_label_set_text(GTK_LABEL(w->paper_label), s);
         g_free(s);
     }
@@ -273,14 +287,17 @@ dog_window_open(DogWindow *w, const char *path)
     return TRUE;
 }
 
-void
+DogWindow *
 dog_open_file(DogWindow *from, const char *path)
 {
     DogWindow *w = from && !from->doc ? from : dog_window_new();
 
     gtk_widget_show(w->win);
-    if (!dog_window_open(w, path) && w != from && !w->doc)
+    if (!dog_window_open(w, path) && w != from && !w->doc) {
         gtk_widget_destroy(w->win);
+        return NULL;
+    }
+    return w;
 }
 
 /* ---- recargar cuando el archivo cambia ------------------------------- */
@@ -372,10 +389,42 @@ a_open(GtkAction *a, DogWindow *w)
     gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
     gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(d), TRUE);
     f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("All documents"));
+    {
+        static const char *pats[] = { "pdf", "djvu", "djv", "cbz", "cbr", "cb7", "cbt", "tif", "tiff", NULL };
+        int k;
+        for (k = 0; pats[k]; k++) {
+            char *lo = g_strdup_printf("*.%s", pats[k]), *up = g_ascii_strup(lo, -1);
+            gtk_file_filter_add_pattern(f, lo);
+            gtk_file_filter_add_pattern(f, up);
+            g_free(lo);
+            g_free(up);
+        }
+    }
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    f = gtk_file_filter_new();
     gtk_file_filter_set_name(f, _("PDF documents"));
     gtk_file_filter_add_mime_type(f, "application/pdf");
     gtk_file_filter_add_pattern(f, "*.pdf");
     gtk_file_filter_add_pattern(f, "*.PDF");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("DjVu documents"));
+    gtk_file_filter_add_pattern(f, "*.djvu");
+    gtk_file_filter_add_pattern(f, "*.djv");
+    gtk_file_filter_add_pattern(f, "*.DJVU");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("Comic books (CBZ, CBR, CB7)"));
+    gtk_file_filter_add_pattern(f, "*.cb[zr7t]");
+    gtk_file_filter_add_pattern(f, "*.CB[ZR7T]");
+    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+    f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, _("TIFF pictures (scans, faxes)"));
+    gtk_file_filter_add_pattern(f, "*.tif");
+    gtk_file_filter_add_pattern(f, "*.tiff");
+    gtk_file_filter_add_pattern(f, "*.TIF");
+    gtk_file_filter_add_pattern(f, "*.TIFF");
     gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
     f = gtk_file_filter_new();
     gtk_file_filter_set_name(f, _("All files"));
@@ -537,8 +586,15 @@ a_save_copy(GtkAction *a, DogWindow *w)
     dot = strrchr(base, '.');
     if (dot)
         *dot = '\0';
-    /* «examen.pdf» -> «examen (corregido).pdf» */
-    name = g_strdup_printf(_("%s (copy).pdf"), base);
+    /* «examen.pdf» -> «examen (copia).pdf»; un DjVu o un cómic, con su extensión */
+    if (!doc_is_pdf(w->doc) && dot && dot[1]) {
+        char *two = g_strdup_printf(_("%s (copy).pdf"), base), *ext = strrchr(two, '.');
+        if (ext)
+            *ext = '\0';
+        name = g_strdup_printf("%s.%s", two, dot + 1);
+        g_free(two);
+    } else
+        name = g_strdup_printf(_("%s (copy).pdf"), base);
     gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(d), name);
     g_free(name);
     g_free(base);

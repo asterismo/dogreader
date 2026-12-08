@@ -20,8 +20,8 @@ cd "$(dirname "$0")"
 # ---- datos de esta app -------------------------------------------------
 APP=dogreader
 NAME=DogReader
-PC_DEPS="gtk+-2.0 gio-2.0 poppler-glib"
-DEB_PKGS="build-essential pkg-config gettext libgtk2.0-dev libpoppler-glib-dev"
+PC_DEPS="gtk+-2.0 gio-2.0 poppler-glib ddjvuapi libarchive libtiff-4"
+DEB_PKGS="build-essential pkg-config gettext libgtk2.0-dev libpoppler-glib-dev libdjvulibre-dev libarchive-dev libtiff-dev"
 SLACK_SBO=""        # lo que Slackware 15.0 no trae (SlackBuilds)
 MENU="Oficina"
 # ------------------------------------------------------------------------
@@ -117,7 +117,7 @@ if [ -n "$MISSING_TOOLS$MISSING" ]; then
             say "    ./install.sh --deps"
             exit 1
         else
-            die "Slackware 15.0 trae todo lo necesario en la instalación completa (gtk+2 y poppler, serie l); revisá que estén las series l y d"
+            die "Slackware 15.0 trae todo lo necesario en la instalación completa (gtk+2, poppler, djvulibre, libarchive y libtiff, serie l); revisá que estén las series l y d"
         fi ;;
     *)
         die "instalá con tu gestor de paquetes los equivalentes a:$MISSING (con sus archivos de desarrollo)" ;;

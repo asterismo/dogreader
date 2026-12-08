@@ -77,6 +77,21 @@ text_get(TextCache *c, DogDoc *doc, int page)
     t = g_new0(PageText, 1);
     t->page = page;
     doc_lock(doc);
+    if (!doc->pdf) {   /* DjVu: el texto del OCR, si tiene */
+        char    *txt;
+        DogRect *rr;
+        int      nn;
+        fmt_page_text(doc, page, &txt, &rr, &nn);
+        doc_unlock(doc);
+        t->text = txt ? txt : g_strdup("");
+        t->n = MIN(nn, (int)g_utf8_strlen(t->text, -1));
+        t->rects = rr ? rr : g_new(DogRect, 1);
+        t->offs = g_new(int, t->n + 1);
+        for (k = 0, s = t->text; k < t->n; k++, s = g_utf8_next_char(s))
+            t->offs[k] = s - t->text;
+        t->offs[t->n] = s - t->text;
+        goto keep;
+    }
     p = poppler_document_get_page(doc->pdf, page);
     if (p) {
         t->text = poppler_page_get_text(p);
@@ -97,6 +112,7 @@ text_get(TextCache *c, DogDoc *doc, int page)
     }
     t->offs[t->n] = s - t->text;
     g_free(r);
+keep:
     page_text_free(c->pages[TEXT_KEEP - 1]);
     memmove(&c->pages[1], &c->pages[0], (TEXT_KEEP - 1) * sizeof(PageText *));
     c->pages[0] = t;
@@ -245,5 +261,56 @@ text_range_rects(PageText *t, int a, int b)
     }
     if (have)
         g_array_append_val(out, run);
+    return out;
+}
+
+/* Busca needle en el texto de la página (para los formatos que no son PDF:
+ * en PDF busca poppler). Devuelve un DogRect por renglón de cada
+ * coincidencia, o NULL. Los espacios y saltos de renglón valen igual. */
+static gunichar
+fold(gunichar c, gboolean match_case)
+{
+    if (g_unichar_isspace(c))
+        return ' ';
+    return match_case ? c : g_unichar_tolower(c);
+}
+
+GArray *
+text_find(PageText *t, const char *needle, gboolean match_case, gboolean words)
+{
+    GArray   *out = NULL;
+    gunichar *hay, *nd;
+    glong     nn = 0;
+    int       i, k;
+
+    if (!t || t->n == 0 || !needle || !*needle)
+        return NULL;
+    nd = g_utf8_to_ucs4_fast(needle, -1, &nn);
+    for (k = 0; k < nn; k++)
+        nd[k] = fold(nd[k], match_case);
+    hay = g_new(gunichar, t->n);
+    for (i = 0; i < t->n; i++)
+        hay[i] = fold(g_utf8_get_char(t->text + t->offs[i]), match_case);
+    for (i = 0; i + nn <= t->n; i++) {
+        for (k = 0; k < nn && hay[i + k] == nd[k]; k++)
+            ;
+        if (k < nn)
+            continue;
+        if (words && ((i > 0 && g_unichar_isalnum(hay[i - 1])) ||
+                      (i + nn < t->n && g_unichar_isalnum(hay[i + nn]))))
+            continue;
+        {
+            GArray *r = text_range_rects(t, i, i + nn);
+            if (r->len) {
+                if (!out)
+                    out = g_array_new(FALSE, FALSE, sizeof(DogRect));
+                g_array_append_vals(out, r->data, r->len);
+            }
+            g_array_free(r, TRUE);
+        }
+        i += nn - 1;
+    }
+    g_free(hay);
+    g_free(nd);
     return out;
 }

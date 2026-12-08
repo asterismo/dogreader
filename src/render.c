@@ -79,7 +79,6 @@ draw(Pending *p)
 {
     cairo_surface_t *s;
     cairo_t         *cr;
-    PopplerPage     *page;
     GdkRectangle    *r = &p->job.rect;
 
     if (r->width <= 0 || r->height <= 0)
@@ -95,9 +94,7 @@ draw(Pending *p)
     cairo_translate(cr, -r->x, -r->y);
     cairo_scale(cr, p->job.scale, p->job.scale);
     doc_lock(p->doc);
-    page = doc_page(p->doc, p->job.page);
-    if (page)
-        poppler_page_render(page, cr);
+    doc_render(p->doc, p->job.page, cr, FALSE);
     doc_unlock(p->doc);
     cairo_destroy(cr);
     cairo_surface_flush(s);

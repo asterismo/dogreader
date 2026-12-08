@@ -2,11 +2,12 @@
 
 # DogReader
 
-*El perro te guarda la página.* — *Lightweight GTK2 PDF reader in C:
-smooth scrolling, outline sidebar, forms, comments and printing. Made for
-grading scanned work.*
+*El perro te guarda la página.* — *Lightweight GTK2 reader in C for PDF,
+DjVu, comic books (CBZ/CBR) and TIFF: smooth scrolling, outline sidebar,
+forms, comments and printing. Made for grading scanned work.*
 
-Lector de PDF liviano, escrito en C con GTK+ 2 y poppler-glib. Abre cada
+Lector de PDF liviano, escrito en C con GTK+ 2 y poppler-glib. También lee
+DjVu, cómics (CBZ, CBR, CB7) y TIFF de varias páginas. Abre cada
 documento en su propia ventana, se mueve sin trabarse aunque el PDF sea un
 examen escaneado de 40 MB y anda bien en una máquina con poca memoria.
 Está pensado para leer y, sobre todo, para corregir: escritos escaneados,
@@ -42,13 +43,12 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapas 1 a 5 de 6, más los marcadores.** Abrir,
-mostrar, scroll fluido, zoom, ajustar al ancho o al alto, doble página,
-panel lateral (índice, miniaturas y marcadores), buscar, seleccionar y
-copiar texto, imprimir, completar formularios y corregir con comentarios.
-Faltan el pulido final y otros formatos (DjVu…). El panel lateral, buscar,
-copiar texto, imprimir, los formularios y los comentarios vienen en las
-etapas siguientes (ver [Plan](#plan)).
+**Versión 0.1.0: etapas 1 a 5 de 6, más los marcadores y otros
+formatos.** Abrir, mostrar, scroll fluido, zoom, ajustar al ancho o al
+alto, doble página, panel lateral (índice, miniaturas y marcadores),
+buscar, seleccionar y copiar texto, imprimir, completar formularios,
+corregir con comentarios, y DjVu, cómics y TIFF. Falta el pulido final
+(ver [Plan](#plan)).
 
 ## Qué hace (versión 0.1.0)
 
@@ -123,6 +123,22 @@ etapas siguientes (ver [Plan](#plan)).
     (y el cuadro se pone rojizo).
   - *Mayúsculas y minúsculas* y *Palabras enteras*. Con texto seleccionado,
     *Ctrl+F* busca eso. *Esc* cierra la barra.
+- **Otros formatos**, además del PDF (se reconocen por el contenido, no
+  por la extensión):
+  - **DjVu** (libros y revistas escaneados): se dibuja solo lo que se ve, a
+    la resolución justa, así un libro de 500 páginas abre enseguida. Con el
+    índice del DjVu en el panel y, si trae el texto del OCR, **buscar,
+    seleccionar y copiar** igual que en un PDF.
+  - **Cómics**: CBZ (ZIP), CBR (RAR, también RAR5), CB7 (7-Zip) y CBT
+    (tar). Las páginas van ordenadas por nombre como lo haría una persona
+    (*2* antes que *10*); en la barra de estado, el tamaño en píxeles.
+  - **TIFF de varias páginas** (escaneos y faxes), con su medida real si
+    la imagen la trae.
+  - En estos formatos no hay formularios ni comentarios (*Corregir* queda
+    apagado). *Guardar una copia* copia el archivo.
+
+<p align="center"><img src="data/screenshots/djvu.png" alt="Un DjVu con su índice y buscando en el texto del OCR" width="640"></p>
+
 - **Imprimir** (*Ctrl+P*, o el botón *Imprimir*): el diálogo de impresión
   de GTK, con la impresora (CUPS), las copias, las páginas («la actual»,
   «1-3, 30»), dos o cuatro páginas por hoja o imprimir a un PDF.
@@ -130,6 +146,13 @@ etapas siguientes (ver [Plan](#plan)).
     no, se gira.
   - Se imprimen también los comentarios y los campos de formulario que el
     PDF marca como imprimibles.
+  - También DjVu, cómics y TIFF. Un DjVu va a 300 ppp, y las páginas en
+    blanco y negro (casi todos los escaneos) van en grises: a la impresora
+    le llega un tercio.
+  - **Desde la terminal o un administrador de archivos**: `dogreader -p
+    examen.pdf` abre directamente el diálogo de imprimir y, al terminar,
+    cierra la ventana. En CrowFiler (o cualquier otro) se puede agregar
+    como acción *Imprimir* con `dogreader -p %f`.
   - El papel propuesto es el del documento (A4, Carta…), y lo elegido en
     la impresora se recuerda mientras el programa está abierto. La vista
     previa se abre en DogReader.
@@ -263,6 +286,9 @@ etapas siguientes (ver [Plan](#plan)).
 |---|---|---|
 | `gtk+2`, `glib2` | l | interfaz |
 | `poppler`, `poppler-data` | l | leer y dibujar los PDF |
+| `djvulibre` | l | DjVu |
+| `libarchive` | l | cómics (CBZ, CBR, CB7, CBT) |
+| `libtiff` | l | TIFF |
 | `shared-mime-info` | l | reconocer los PDF en el diálogo de abrir |
 | `xdg-utils` | x | abrir los enlaces de internet (respaldo de `xdg-open`) |
 | `cups` | ap | imprimir (el diálogo también imprime a un PDF sin él) |
@@ -270,13 +296,14 @@ etapas siguientes (ver [Plan](#plan)).
 | `gettext-tools` | d | traducciones (opcional) |
 
 Todo viene en la instalación completa de Slackware 15.0 (GTK+ 2.24.33,
-GLib 2.70, poppler 21.12). DogReader no usa nada de GLib más nuevo que la
+GLib 2.70, poppler 21.12, djvulibre 3.5.28, libarchive 3.5, libtiff 4.3). DogReader no usa nada de GLib más nuevo que la
 2.70 (`make check-glib` lo comprueba) ni de poppler más nuevo que la 21.12.
 
 **Debian / Ubuntu**
 
 ```sh
-sudo apt install build-essential pkg-config gettext libgtk2.0-dev libpoppler-glib-dev
+sudo apt install build-essential pkg-config gettext libgtk2.0-dev libpoppler-glib-dev \
+                 libdjvulibre-dev libarchive-dev libtiff-dev
 ```
 
 ## Instalar
@@ -408,11 +435,9 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
    mismo PDF, para corregir escritos escaneados y exámenes~~ ✔
 6. Pulido, atajos de teclado (*F1*) y README
 
-Fuera de plan, ya hechos: ~~marcadores con texto, guardados en DogReader~~ ✔
-
-Fuera de plan, para después: otros formatos parecidos al PDF que se puedan
-leer con lo que trae Slackware 15.0: DjVu (djvulibre), cómics CBZ/CBR
-(libarchive) y TIFF de varias páginas (libtiff).
+Fuera de plan, ya hechos: ~~marcadores con texto, guardados en DogReader~~ ✔,
+~~otros formatos con lo que trae Slackware 15.0: DjVu (djvulibre), cómics
+CBZ/CBR/CB7/CBT (libarchive) y TIFF de varias páginas (libtiff)~~ ✔
 
 ## Estructura
 
@@ -429,6 +454,7 @@ src/view.c      la vista: disposición de las páginas, scroll, zoom, ajustes,
                 doble página, enlaces, atrás y adelante
 src/render.c    el hilo que dibuja las páginas: cola con prioridades,
                 descarte de lo que ya no se ve
+src/formats.c   DjVu, cómics y TIFF: abrir, dibujar, texto e índice
 src/doc.c       el documento abierto (poppler), compartido con el hilo
 src/text.c      el texto de las páginas: seleccionar, palabra, renglón, copiar
 src/search.c    buscar: la barra de abajo y la búsqueda de a una página

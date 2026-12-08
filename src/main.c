@@ -21,14 +21,29 @@
 static void
 usage(const char *prog)
 {
-    g_print(_("Usage: %s [FILE.pdf ...]\n\n"
-              "Opens each PDF in its own window.\n"), prog);
+    g_print(_("Usage: %s [-p] [FILE ...]\n\n"
+              "Opens each document in its own window: PDF, DjVu, comic books\n"
+              "(CBZ, CBR, CB7, CBT) and TIFF.\n\n"
+              "  -p, --print     open the Print dialog for each document, and close\n"
+              "                  it after printing (for «Print» in a file manager)\n"
+              "  -v, --version   show the version\n"), prog);
+}
+
+/* -p: el diálogo de imprimir apenas se abre la ventana, y después se cierra */
+static gboolean
+print_now(gpointer data)
+{
+    DogWindow *w = data;
+    print_doc(w);
+    dog_window_close(w);
+    return FALSE;
 }
 
 int
 main(int argc, char **argv)
 {
-    int i, opened = 0;
+    int      i, opened = 0;
+    gboolean print = FALSE;
 
     setlocale(LC_ALL, "");
     /* sin instalar (./dogreader desde el código) usa las traducciones de ./locale */
@@ -72,10 +87,19 @@ main(int argc, char **argv)
     }
 
     for (i = 1; i < argc; i++) {
-        GFile *f = g_file_new_for_commandline_arg(argv[i]);
-        char  *path = g_file_get_path(f);
+        GFile     *f;
+        char      *path;
+        DogWindow *w;
+        if (g_str_equal(argv[i], "-p") || g_str_equal(argv[i], "--print")) {
+            print = TRUE;
+            continue;
+        }
+        f = g_file_new_for_commandline_arg(argv[i]);
+        path = g_file_get_path(f);
         if (path) {
-            dog_open_file(NULL, path);
+            w = dog_open_file(NULL, path);
+            if (w && print)
+                g_idle_add(print_now, w);
             opened = dog_window_count();
         }
         g_free(path);

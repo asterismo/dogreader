@@ -14,6 +14,6 @@ dogreader: hilo aparte, zoom, ajustar al ancho o al alto y doble pagina.
 dogreader: Indice y miniaturas, buscar y copiar texto, imprimir, completar
 dogreader: formularios y corregir con comentarios (notas, resaltado,
 dogreader: subrayado, tachado, rectangulos y circulos) guardados en el PDF.
-dogreader:
+dogreader: Tambien lee DjVu, comics (CBZ, CBR, CB7) y TIFF de varias paginas.
 dogreader: Homepage: https://github.com/asterismo/dogreader
 dogreader:

@@ -106,6 +106,16 @@ search_step(gpointer data)
         flags |= POPPLER_FIND_CASE_SENSITIVE;
     if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->word_btn)))
         flags |= POPPLER_FIND_WHOLE_WORDS_ONLY;
+    if (!doc->pdf) {   /* DjVu con OCR: se busca en el texto de la página */
+        TextCache *tc = text_cache_new();
+        doc_unlock(doc);
+        a = text_find(text_get(tc, doc, page), f->text,
+                      gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->case_btn)),
+                      gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->word_btn)));
+        text_cache_free(tc);
+        hits = NULL;
+        goto found;
+    }
     /* una PopplerPage nueva: la guardada en el documento juntaría el texto de
      * todas las páginas buscadas */
     p = poppler_document_get_page(doc->pdf, page);
@@ -124,6 +134,7 @@ search_step(gpointer data)
         poppler_rectangle_free(r);
     }
     g_list_free(hits);
+found:
     if (a) {
         g_ptr_array_index(f->pages, page) = a;
         f->total += a->len;
