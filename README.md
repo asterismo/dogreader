@@ -199,7 +199,7 @@ etapas siguientes (ver [Plan](#plan)).
   la página (con su rótulo, si tiene: *Página 12 (x) de 300*) y el zoom.
 - **Marcadores con texto**, para volver a una parte del documento
   («Segunda ley de Newton», «Ejercicio 4: revisar unidades»):
-  - *Ctrl+D* (o el botón *Marcador*) agrega uno donde empieza lo que se
+  - *Ctrl+D* (o el botón *Marcador* de la barra compacta) agrega uno donde empieza lo que se
     ve, y el **clic derecho** sobre la página, justo a esa altura. Se
     escribe el texto y listo.
   - Cada marcador es una **cinta roja** en el margen de la página; con el
