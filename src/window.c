@@ -5,6 +5,7 @@
  * Licencia: GNU GPL v3 o posterior. Ver COPYING.
  */
 #include <string.h>
+#include <glib/gstdio.h>
 #include "dogreader.h"
 #include "icons.h"
 #include "tbstyle.h"
@@ -27,17 +28,26 @@ static gboolean syncing;   /* mientras se ponen los toggles desde el código */
 
 /* ---- estado de los controles ----------------------------------------- */
 
-static void
-set_title(DogWindow *w)
+/* El título (con * si hay cambios sin guardar) y el estado de Guardar */
+void
+dog_window_update_title(DogWindow *w)
 {
-    char *t;
+    gboolean dirty = w->doc && (w->doc->modified || w->marks_dirty);
+    char    *t;
 
     if (w->doc)
-        t = g_strdup_printf("%s — %s", w->doc->title, DOG_NAME);
+        t = g_strdup_printf("%s%s — %s", dirty ? "*" : "", w->doc->title, DOG_NAME);
     else
         t = g_strdup(DOG_NAME);
     gtk_window_set_title(GTK_WINDOW(w->win), t);
     g_free(t);
+    gtk_action_set_sensitive(gtk_action_group_get_action(w->ag, "Save"), dirty);
+}
+
+static void
+set_title(DogWindow *w)
+{
+    dog_window_update_title(w);
 }
 
 static void
@@ -46,7 +56,7 @@ update_actions(DogWindow *w)
     static const char *need_doc[] = {
         "Reload", "Close", "ZoomIn", "ZoomOut", "ZoomReal", "FitWidth", "FitPage", "Dual",
         "PrevPage", "NextPage", "FirstPage", "LastPage", "GoTo", "Print", "SelectAll", "Find",
-        "FindNext", "FindPrev", NULL
+        "FindNext", "FindPrev", "SaveCopy", NULL
     };
     gboolean has = w->doc != NULL;
     int      i, page = has ? view_page(w->view) : 0;
@@ -167,6 +177,26 @@ error_dialog(GtkWindow *parent, const char *primary, const char *secondary)
 static void save_place(DogWindow *w);
 static void watch_file(DogWindow *w);
 
+/* nombre, formato y tamaño en la barra de estado */
+static void
+set_doc_info(DogWindow *w)
+{
+    DogDoc *doc = w->doc;
+    char   *name, *size, *info;
+
+    if (!doc)
+        return;
+    name = g_filename_display_basename(doc->path);
+    size = g_format_size(doc->size);
+    gtk_label_set_text(GTK_LABEL(w->file_label), name);
+    gtk_widget_set_tooltip_text(w->file_label, doc->path);
+    info = g_strdup_printf("%s · %s", doc->format, size);
+    gtk_label_set_text(GTK_LABEL(w->info_label), info);
+    g_free(info);
+    g_free(size);
+    g_free(name);
+}
+
 static void
 set_doc(DogWindow *w, DogDoc *doc)
 {
@@ -176,17 +206,7 @@ set_doc(DogWindow *w, DogDoc *doc)
     view_set_doc(w->view, doc);
     sidebar_set_doc(w);
     find_doc_changed(w);
-    if (doc) {
-        char *name = g_filename_display_basename(doc->path);
-        char *size = g_format_size(doc->size), *info;
-        gtk_label_set_text(GTK_LABEL(w->file_label), name);
-        gtk_widget_set_tooltip_text(w->file_label, doc->path);
-        info = g_strdup_printf("%s · %s", doc->format, size);
-        gtk_label_set_text(GTK_LABEL(w->info_label), info);
-        g_free(info);
-        g_free(size);
-        g_free(name);
-    }
+    set_doc_info(w);
     set_title(w);
     watch_file(w);
     on_view_changed(w->view, w);
@@ -307,6 +327,10 @@ on_file_changed(GFileMonitor *m, GFile *f, GFile *other, GFileMonitorEvent ev, D
     if (ev != G_FILE_MONITOR_EVENT_CHANGES_DONE_HINT && ev != G_FILE_MONITOR_EVENT_CREATED &&
         ev != G_FILE_MONITOR_EVENT_CHANGED)
         return;
+    /* lo acabamos de guardar nosotros, o hay campos completados sin guardar
+     * (recargar los perdería) */
+    if (g_get_monotonic_time() - w->saved_at < 3 * G_USEC_PER_SEC || (w->doc && w->doc->modified))
+        return;
     /* se espera a que el otro programa termine de escribir */
     if (w->reload_id)
         g_source_remove(w->reload_id);
@@ -378,7 +402,23 @@ a_open(GtkAction *a, DogWindow *w)
     prefs_save();
 }
 
-static void a_reload(GtkAction *a, DogWindow *w)   { reload(w, FALSE); }
+static void
+a_reload(GtkAction *a, DogWindow *w)
+{
+    if (w->doc && w->doc->modified) {
+        GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->win), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
+                                              GTK_BUTTONS_NONE, "%s",
+                                              _("Reload and lose what you filled in?"));
+        int        r;
+        gtk_dialog_add_buttons(GTK_DIALOG(d), GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+                               GTK_STOCK_REFRESH, GTK_RESPONSE_OK, NULL);
+        r = gtk_dialog_run(GTK_DIALOG(d));
+        gtk_widget_destroy(d);
+        if (r != GTK_RESPONSE_OK)
+            return;
+    }
+    reload(w, FALSE);
+}
 static void a_close(GtkAction *a, DogWindow *w)    { dog_window_close(w); }
 static void a_zoom_in(GtkAction *a, DogWindow *w)  { view_zoom_step(w->view, 1); }
 static void a_zoom_out(GtkAction *a, DogWindow *w) { view_zoom_step(w->view, -1); }
@@ -450,7 +490,49 @@ a_sidebar(GtkToggleAction *a, DogWindow *w)
 static void a_manage_marks(GtkAction *a, DogWindow *w) { marks_manage(w); }
 static void a_prev_mark(GtkAction *a, DogWindow *w) { marks_step(w, -1); }
 static void a_next_mark(GtkAction *a, DogWindow *w) { marks_step(w, 1); }
-static void a_save_marks(GtkAction *a, DogWindow *w) { marks_save(w); }
+static void a_save(GtkAction *a, DogWindow *w)     { dog_window_save(w); }
+
+/* Guardar una copia: el PDF con lo completado, en otro lado; el que está
+ * abierto sigue siendo el original */
+static void
+a_save_copy(GtkAction *a, DogWindow *w)
+{
+    GtkWidget *d;
+    char      *dir, *name, *base, *dot;
+    GError    *err = NULL;
+
+    if (!w->doc)
+        return;
+    d = gtk_file_chooser_dialog_new(_("Save a Copy"), GTK_WINDOW(w->win), GTK_FILE_CHOOSER_ACTION_SAVE,
+                                    GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+                                    GTK_STOCK_SAVE, GTK_RESPONSE_ACCEPT, NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d), TRUE);
+    dir = g_path_get_dirname(w->doc->path);
+    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d), dir);
+    base = g_path_get_basename(w->doc->path);
+    dot = strrchr(base, '.');
+    if (dot)
+        *dot = '\0';
+    /* «examen.pdf» -> «examen (corregido).pdf» */
+    name = g_strdup_printf(_("%s (copy).pdf"), base);
+    gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(d), name);
+    g_free(name);
+    g_free(base);
+    g_free(dir);
+    if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT) {
+        char *path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(d));
+        gtk_widget_hide(d);
+        if (g_strcmp0(path, w->doc->path) == 0)
+            dog_window_save(w);
+        else if (!doc_save(w->doc, path, &err)) {
+            error_dialog(GTK_WINDOW(w->win), _("Could not save the copy"), err->message);
+            g_error_free(err);
+        }
+        g_free(path);
+    }
+    gtk_widget_destroy(d);
+}
 
 static void
 a_add_mark(GtkAction *a, DogWindow *w)
@@ -591,7 +673,8 @@ static const GtkActionEntry entries[] = {
     { "ManageMarks", GTK_STOCK_EDIT,    N_("_Manage Bookmarks…"), "<control>B", N_("Go to, rename or remove the bookmarks"), G_CALLBACK(a_manage_marks) },
     { "PrevMark",    GTK_STOCK_GO_UP,    N_("_Previous Bookmark"), "<alt>Up", NULL, G_CALLBACK(a_prev_mark) },
     { "NextMark",    GTK_STOCK_GO_DOWN,  N_("_Next Bookmark"), "<alt>Down", NULL, G_CALLBACK(a_next_mark) },
-    { "SaveMarks",   GTK_STOCK_SAVE,     N_("_Save Bookmarks"), "<control>S", N_("Save the bookmarks (in DogReader, not in the PDF)"), G_CALLBACK(a_save_marks) },
+    { "Save",        GTK_STOCK_SAVE,     N_("_Save"), "<control>S", N_("Save the filled-in form in the PDF, and the bookmarks (those in DogReader)"), G_CALLBACK(a_save) },
+    { "SaveCopy",    GTK_STOCK_SAVE_AS,  N_("Save a _Copy…"), "<control><shift>S", N_("Save the PDF with what you filled in, with another name"), G_CALLBACK(a_save_copy) },
 
     { "SideIndex", GTK_STOCK_INDEX, N_("_Contents"), "<control><alt>1", N_("The table of contents in the side panel"), G_CALLBACK(a_side_index) },
     { "SidePages", GTK_STOCK_DND_MULTIPLE, N_("_Thumbnails"), "<control><alt>2", N_("The pages in thumbnails in the side panel"), G_CALLBACK(a_side_pages) },
@@ -623,7 +706,7 @@ static const char *ui_xml =
 " <menubar name='Menu'>"
 "  <menu action='FileMenu'>"
 "   <menuitem action='Open'/><menuitem action='Reload'/>"
-"   <separator/><menuitem action='SaveMarks'/><menuitem action='Print'/>"
+"   <separator/><menuitem action='Save'/><menuitem action='SaveCopy'/><menuitem action='Print'/>"
 "   <separator/><menuitem action='Close'/><menuitem action='Quit'/>"
 "  </menu>"
 "  <menu action='EditMenu'>"
@@ -855,11 +938,80 @@ on_configure(GtkWidget *win, GdkEventConfigure *ev, DogWindow *w)
     return FALSE;
 }
 
-/* Cerrar la ventana, si no hay marcadores sin guardar o se contestó */
+gboolean
+dog_window_save(DogWindow *w)
+{
+    GError  *err = NULL;
+    gboolean ok = TRUE;
+
+    if (!w->doc)
+        return TRUE;
+    if (w->doc->modified) {
+        w->saved_at = g_get_monotonic_time();   /* el monitor va a avisar: es lo propio */
+        if (doc_save(w->doc, w->doc->path, &err)) {
+            GStatBuf st;
+            w->doc->modified = FALSE;
+            if (g_stat(w->doc->path, &st) == 0)
+                w->doc->size = st.st_size;
+            set_doc_info(w);
+        } else {
+            char *name = g_filename_display_basename(w->doc->path);
+            char *msg = g_strdup_printf(_("Could not save «%s»"), name);
+            error_dialog(GTK_WINDOW(w->win), msg, err ? err->message : NULL);
+            g_free(msg);
+            g_free(name);
+            g_clear_error(&err);
+            ok = FALSE;
+        }
+    }
+    if (w->marks_dirty)
+        ok = marks_save(w) && ok;
+    dog_window_update_title(w);
+    return ok;
+}
+
+/* Al cerrar con cambios: guardar, no guardar o cancelar (FALSE) */
+static gboolean
+ask_save(DogWindow *w)
+{
+    GtkWidget *d;
+    GString   *what;
+    char      *name;
+    int        r;
+
+    if (!w->doc || (!w->doc->modified && !w->marks_dirty))
+        return TRUE;
+    gtk_window_present(GTK_WINDOW(w->win));
+    name = g_filename_display_basename(w->doc->path);
+    d = gtk_message_dialog_new(GTK_WINDOW(w->win), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
+                               GTK_BUTTONS_NONE, _("Save the changes to «%s»?"), name);
+    what = g_string_new(NULL);
+    if (w->doc->modified)
+        g_string_append(what, _("You filled in fields of the form: they are saved in the PDF."));
+    if (w->marks_dirty) {
+        if (what->len)
+            g_string_append_c(what, '\n');
+        g_string_append(what, _("You changed bookmarks: DogReader keeps them, the PDF is not changed."));
+    }
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", what->str);
+    g_string_free(what, TRUE);
+    gtk_dialog_add_buttons(GTK_DIALOG(d), _("Do_n't Save"), GTK_RESPONSE_NO,
+                           GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+                           GTK_STOCK_SAVE, GTK_RESPONSE_YES, NULL);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_YES);
+    r = gtk_dialog_run(GTK_DIALOG(d));
+    gtk_widget_destroy(d);
+    g_free(name);
+    if (r == GTK_RESPONSE_YES)
+        return dog_window_save(w);
+    return r == GTK_RESPONSE_NO;
+}
+
+/* Cerrar la ventana, si no hay cambios sin guardar o se contestó */
 gboolean
 dog_window_close(DogWindow *w)
 {
-    if (!marks_ask_save(w))
+    if (!ask_save(w))
         return FALSE;
     gtk_widget_destroy(w->win);
     return TRUE;
@@ -868,7 +1020,7 @@ dog_window_close(DogWindow *w)
 static gboolean
 on_delete(GtkWidget *win, GdkEvent *ev, DogWindow *w)
 {
-    return !marks_ask_save(w);   /* TRUE: no se cierra */
+    return !ask_save(w);   /* TRUE: no se cierra */
 }
 
 /* ---- clic derecho en la página --------------------------------------- */
@@ -1047,6 +1199,7 @@ dog_window_new(void)
     w->view = view_new();
     view_set_changed_cb(w->view, G_CALLBACK(on_view_changed), w);
     view_set_menu_cb(w->view, on_page_menu, w);
+    view_set_form_cb(w->view, forms_activate, w);
     marks_init(w);
     gtk_drag_dest_set(view_area(w->view), GTK_DEST_DEFAULT_ALL, drop, 1, GDK_ACTION_COPY);
     g_signal_connect(view_area(w->view), "drag-data-received", G_CALLBACK(on_drop), w);

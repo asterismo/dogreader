@@ -42,11 +42,11 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapas 1, 2 y 3 de 6, más los marcadores.** Abrir,
+**Versión 0.1.0: etapas 1 a 4 de 6, más los marcadores.** Abrir,
 mostrar, scroll fluido, zoom, ajustar al ancho o al alto, doble página,
 panel lateral (índice, miniaturas y marcadores), buscar, seleccionar y
-copiar texto, e imprimir. Faltan los formularios, los comentarios y otros
-formatos (DjVu…). El panel lateral, buscar,
+copiar texto, imprimir y completar formularios. Faltan los comentarios y
+otros formatos (DjVu…). El panel lateral, buscar,
 copiar texto, imprimir, los formularios y los comentarios vienen en las
 etapas siguientes (ver [Plan](#plan)).
 
@@ -133,6 +133,27 @@ etapas siguientes (ver [Plan](#plan)).
   - El papel propuesto es el del documento (A4, Carta…), y lo elegido en
     la impresora se recuerda mientras el programa está abierto. La vista
     previa se abre en DogReader.
+- **Completar formularios PDF** y guardarlos en el mismo PDF:
+  - Los campos que se pueden completar se ven con un tono celeste; el
+    puntero cambia encima.
+  - Un clic en una **casilla** la marca o la desmarca; en un **botón de
+    opción**, lo elige (y se desmarcan los otros del grupo).
+  - En un **campo de texto** aparece un cuadro para escribir justo encima,
+    con la letra a su medida (respeta el largo máximo y los campos de
+    contraseña). *Enter*, *Tab* o un clic afuera lo dejan; *Esc* lo deja
+    como estaba. En los de varios renglones, *Enter* es un renglón nuevo y
+    *Ctrl+Enter* lo deja.
+  - Las **listas** y los **combos** muestran sus opciones en un menú (las
+    de selección múltiple, con casillas).
+  - **Guardar** (*Ctrl+S*) escribe lo completado en el mismo PDF: primero
+    a un archivo nuevo al lado y después lo pone en lugar del original,
+    así un corte de luz a mitad de camino no lo rompe. *Guardar una copia*
+    (*Ctrl+Mayús+S*) lo guarda con otro nombre (*examen (copia).pdf*) y
+    deja el original como estaba.
+  - Con cambios sin guardar, el título lleva un `*`; al cerrar o salir,
+    pregunta (*Guardar*, *No guardar*, *Cancelar*), junto con los
+    marcadores. Mientras haya campos sin guardar no se recarga solo, y
+    *F5* pregunta antes.
 - **Panel lateral izquierdo** (*F9*, o el botón *Panel*), con tres
   pestañas:
   - **Índice** (*Ctrl+Alt+1*): los capítulos y secciones del PDF, con su
@@ -168,7 +189,7 @@ etapas siguientes (ver [Plan](#plan)).
     Cada documento va con su ruta y una «huella» (tamaño y md5 del
     principio): si el PDF se mueve o se renombra, sus marcadores lo
     encuentran igual.
-  - Se guardan con *Ctrl+S* (*Archivo → Guardar los marcadores*). Al
+  - Se guardan con *Ctrl+S* (*Archivo → Guardar*). Al
     cerrar la ventana (o salir con *Ctrl+Q*), si hay cambios sin guardar,
     pregunta: *Guardar*, *No guardar* o *Cancelar*.
 - **Recuerda dónde quedaste** en cada documento: la página, el zoom, el
@@ -188,6 +209,8 @@ etapas siguientes (ver [Plan](#plan)).
 - **Archivos de más de 2 GB** también en 32 bits (`-D_FILE_OFFSET_BITS=64`).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
+
+<p align="center"><img src="data/screenshots/formulario.png" alt="Un formulario completado" width="640"></p>
 
 | Seleccionar texto | Buscar |
 |---|---|
@@ -328,7 +351,8 @@ y los `.po`.
 | `F9` | Panel lateral | `Ctrl+Alt+1` / `2` / `3` | Índice / miniaturas / marcadores |
 | `Ctrl+F6` | Ir al panel lateral y volver | | |
 | `Ctrl+D`, clic derecho | Agregar un marcador | `Ctrl+B` | Administrar marcadores |
-| `Alt+↓` / `Alt+↑` | Marcador siguiente / anterior | `Ctrl+S` | Guardar los marcadores |
+| `Alt+↓` / `Alt+↑` | Marcador siguiente / anterior | `Ctrl+S` | Guardar (formulario y marcadores) |
+| `Ctrl+Mayús+S` | Guardar una copia | | |
 | `Ctrl+Alt+H` | Barra de herramientas compacta | `F1` | Atajos de teclado |
 
 ## Uso
@@ -347,7 +371,7 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
 2. ~~Panel lateral izquierdo con el índice (capítulos), las páginas en
    miniatura y los marcadores; buscar texto; seleccionar y copiar texto~~ ✔
 3. ~~Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)~~ ✔
-4. Completar formularios PDF y guardarlos
+4. ~~Completar formularios PDF y guardarlos~~ ✔
 5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
    resaltado, subrayado, tachado, rectángulo y círculo), guardados en el
    mismo PDF, para corregir escritos escaneados y exámenes
@@ -378,6 +402,8 @@ src/doc.c       el documento abierto (poppler), compartido con el hilo
 src/text.c      el texto de las páginas: seleccionar, palabra, renglón, copiar
 src/search.c    buscar: la barra de abajo y la búsqueda de a una página
 src/print.c     imprimir con el diálogo de GTK
+src/forms.c     completar formularios (casillas, opciones, texto, listas) y
+                guardar el PDF (a un archivo nuevo y rename)
 src/sidebar.c   panel lateral: índice, miniaturas (por el hilo de dibujo,
                 solo las visibles) y marcadores
 src/marks.c     marcadores: agregar, cambiar, quitar, el menú, Administrar
