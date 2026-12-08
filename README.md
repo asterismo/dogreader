@@ -136,6 +136,9 @@ corregir con comentarios, y DjVu, cómics y TIFF. Falta el pulido final
     la imagen la trae.
   - En estos formatos no hay formularios ni comentarios (*Corregir* queda
     apagado). *Guardar una copia* copia el archivo.
+
+<p align="center"><img src="data/screenshots/djvu.png" alt="Un DjVu con su índice y buscando en el texto del OCR" width="640"></p>
+
 - **Imprimir** (*Ctrl+P*, o el botón *Imprimir*): el diálogo de impresión
   de GTK, con la impresora (CUPS), las copias, las páginas («la actual»,
   «1-3, 30»), dos o cuatro páginas por hoja o imprimir a un PDF.
