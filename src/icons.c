@@ -124,6 +124,163 @@ draw_bookmark(cairo_t *cr)
     cairo_stroke(cr);
 }
 
+/* letras grandes «ab» para subrayado y tachado */
+static void
+letters(cairo_t *cr)
+{
+    cairo_select_font_face(cr, "Serif", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 14);
+    rgb(cr, INK);
+    cairo_move_to(cr, 3, 15);
+    cairo_show_text(cr, "ab");
+}
+
+static void
+draw_underline(cairo_t *cr)
+{
+    letters(cr);
+    rgb(cr, RED);
+    cairo_set_line_width(cr, 2);
+    cairo_move_to(cr, 2, 19);
+    cairo_line_to(cr, 22, 19);
+    cairo_stroke(cr);
+}
+
+static void
+draw_strike(cairo_t *cr)
+{
+    letters(cr);
+    rgb(cr, RED);
+    cairo_set_line_width(cr, 2);
+    cairo_move_to(cr, 2, 10.5);
+    cairo_line_to(cr, 22, 10.5);
+    cairo_stroke(cr);
+}
+
+/* un resaltador amarillo sobre un renglón */
+static void
+draw_highlight(cairo_t *cr)
+{
+    cairo_set_source_rgba(cr, 1, .86, .1, .9);
+    cairo_rectangle(cr, 2, 13, 17, 6);
+    cairo_fill(cr);
+    lines(cr, 3, 15.5, 15, 1);
+    cairo_save(cr);
+    cairo_translate(cr, 15, 9);
+    cairo_rotate(cr, -.8);
+    cairo_rectangle(cr, -3, -10, 6, 12);
+    rgb(cr, 0xF1C935);
+    cairo_fill_preserve(cr);
+    rgb(cr, INK);
+    cairo_set_line_width(cr, 1);
+    cairo_stroke(cr);
+    cairo_move_to(cr, -3, 2);
+    cairo_line_to(cr, -1.5, 5);
+    cairo_line_to(cr, 1.5, 5);
+    cairo_line_to(cr, 3, 2);
+    rgb(cr, 0x6B4A10);
+    cairo_fill(cr);
+    cairo_restore(cr);
+}
+
+static void
+draw_note(cairo_t *cr)
+{
+    cairo_pattern_t *g = cairo_pattern_create_linear(0, 3, 0, 21);
+
+    cairo_pattern_add_color_stop_rgb(g, 0, 1, .96, .66);
+    cairo_pattern_add_color_stop_rgb(g, 1, .95, .79, .21);
+    cairo_move_to(cr, 3.5, 3.5);
+    cairo_line_to(cr, 20.5, 3.5);
+    cairo_line_to(cr, 20.5, 15.5);
+    cairo_line_to(cr, 14.5, 20.5);
+    cairo_line_to(cr, 3.5, 20.5);
+    cairo_close_path(cr);
+    cairo_set_source(cr, g);
+    cairo_fill_preserve(cr);
+    cairo_pattern_destroy(g);
+    rgb(cr, INK);
+    cairo_set_line_width(cr, 1);
+    cairo_stroke(cr);
+    cairo_move_to(cr, 20.5, 15.5);
+    cairo_line_to(cr, 14.5, 15.5);
+    cairo_line_to(cr, 14.5, 20.5);
+    cairo_stroke(cr);
+    lines(cr, 6, 7.5, 11, 3);
+}
+
+static void
+draw_rect(cairo_t *cr)
+{
+    rgb(cr, RED);
+    cairo_set_line_width(cr, 2);
+    cairo_rectangle(cr, 3, 5, 18, 14);
+    cairo_stroke(cr);
+}
+
+static void
+draw_circle(cairo_t *cr)
+{
+    rgb(cr, RED);
+    cairo_set_line_width(cr, 2);
+    cairo_save(cr);
+    cairo_translate(cr, 12, 12);
+    cairo_scale(cr, 9.5, 7.5);
+    cairo_arc(cr, 0, 0, 1, 0, 2 * G_PI);
+    cairo_restore(cr);
+    cairo_stroke(cr);
+}
+
+/* la flechita del mouse, para volver a leer y seleccionar */
+static void
+draw_pointer(cairo_t *cr)
+{
+    cairo_move_to(cr, 7, 3);
+    cairo_line_to(cr, 7, 19);
+    cairo_line_to(cr, 11, 15);
+    cairo_line_to(cr, 14, 21);
+    cairo_line_to(cr, 16.5, 20);
+    cairo_line_to(cr, 13.5, 14);
+    cairo_line_to(cr, 18.5, 14);
+    cairo_close_path(cr);
+    cairo_set_source_rgb(cr, 1, 1, 1);
+    cairo_fill_preserve(cr);
+    rgb(cr, INK);
+    cairo_set_line_width(cr, 1.2);
+    cairo_stroke(cr);
+}
+
+/* Corregir: una hoja con la tilde roja y una birome */
+static void
+draw_correct(cairo_t *cr)
+{
+    sheet(cr, 2, 2, 16, 20);
+    lines(cr, 4.5, 6, 10, 3);
+    rgb(cr, RED);
+    cairo_set_line_width(cr, 2);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_move_to(cr, 5, 15);
+    cairo_line_to(cr, 8, 18.5);
+    cairo_line_to(cr, 14, 11);
+    cairo_stroke(cr);
+    cairo_save(cr);
+    cairo_translate(cr, 19, 10);
+    cairo_rotate(cr, .5);
+    cairo_rectangle(cr, -1.8, -8, 3.6, 13);
+    rgb(cr, 0x2A62B8);
+    cairo_fill_preserve(cr);
+    rgb(cr, INK);
+    cairo_set_line_width(cr, .8);
+    cairo_stroke(cr);
+    cairo_move_to(cr, -1.8, 5);
+    cairo_line_to(cr, 0, 8.5);
+    cairo_line_to(cr, 1.8, 5);
+    rgb(cr, RED);
+    cairo_fill(cr);
+    cairo_restore(cr);
+}
+
 static GdkPixbuf *
 render(DrawFn fn, int size)
 {
@@ -168,6 +325,14 @@ icons_init(void)
         { DOG_STOCK_FIT_PAGE,  draw_fit_page },
         { DOG_STOCK_DUAL,      draw_dual },
         { DOG_STOCK_BOOKMARK,  draw_bookmark },
+        { DOG_STOCK_CORRECT,   draw_correct },
+        { DOG_STOCK_POINTER,   draw_pointer },
+        { DOG_STOCK_NOTE,      draw_note },
+        { DOG_STOCK_HIGHLIGHT, draw_highlight },
+        { DOG_STOCK_UNDERLINE, draw_underline },
+        { DOG_STOCK_STRIKE,    draw_strike },
+        { DOG_STOCK_RECT,      draw_rect },
+        { DOG_STOCK_CIRCLE,    draw_circle },
     };
     static const GtkIconSize sizes[] = {
         GTK_ICON_SIZE_MENU, GTK_ICON_SIZE_SMALL_TOOLBAR, GTK_ICON_SIZE_LARGE_TOOLBAR,

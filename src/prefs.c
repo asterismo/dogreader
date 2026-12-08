@@ -9,7 +9,7 @@
 #define HISTORY_MAX 300   /* documentos que se recuerdan */
 
 /* por defecto: la página entera (ajustar al alto) y el panel lateral abierto */
-DogPrefs prefs = { 1000, 720, FALSE, FIT_PAGE, 1.0, NULL, TRUE, 200, 1 };
+DogPrefs prefs = { 1000, 720, FALSE, FIT_PAGE, 1.0, NULL, TRUE, 200, 1, { NULL } };
 
 static char *
 conf_path(const char *name)
@@ -60,6 +60,13 @@ prefs_load(void)
             prefs.zoom = z;
         g_clear_error(&e);
         prefs.last_dir = g_key_file_get_string(kf, "archivos", "ultima_carpeta", NULL);
+        {   /* colores de las herramientas de corregir */
+            static const char *keys[N_TOOLS] = { NULL, "nota", "resaltar", "subrayar", "tachar",
+                                                 "rectangulo", "circulo" };
+            int t;
+            for (t = 1; t < N_TOOLS; t++)
+                prefs.tool_color[t] = g_key_file_get_string(kf, "colores", keys[t], NULL);
+        }
         if (g_key_file_has_key(kf, "panel", "visible", NULL))
             prefs.sidebar = g_key_file_get_boolean(kf, "panel", "visible", NULL);
         n = g_key_file_get_integer(kf, "panel", "ancho", &e);
@@ -88,6 +95,14 @@ prefs_save(void)
     g_key_file_set_double(kf, "vista", "zoom", prefs.zoom);
     if (prefs.last_dir)
         g_key_file_set_string(kf, "archivos", "ultima_carpeta", prefs.last_dir);
+    {
+        static const char *keys[N_TOOLS] = { NULL, "nota", "resaltar", "subrayar", "tachar",
+                                             "rectangulo", "circulo" };
+        int t;
+        for (t = 1; t < N_TOOLS; t++)
+            if (prefs.tool_color[t])
+                g_key_file_set_string(kf, "colores", keys[t], prefs.tool_color[t]);
+    }
     g_key_file_set_boolean(kf, "panel", "visible", prefs.sidebar);
     g_key_file_set_integer(kf, "panel", "ancho", prefs.sidebar_width);
     g_key_file_set_integer(kf, "panel", "pestana", prefs.sidebar_tab);

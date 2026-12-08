@@ -115,6 +115,12 @@ fill(GtkTreeStore *st, DogWindow *w)
     row(st, &sec, _("Extend the selection"), _("Shift+click"));
     row(st, &sec, _("Remove the selection"), _("Esc"));
 
+    sec = section(st, _("Correcting (Ctrl+K)"));
+    row(st, &sec, _("Highlight, underline or strike out"), _("Drag over the text (on a scanned page, a box)"));
+    row(st, &sec, _("Rectangle or circle"), _("Drag"));
+    row(st, &sec, _("Read or change a comment"), _("Click on a note, double click on the others"));
+    row(st, &sec, _("Back to reading and selecting"), _("Esc"));
+
     sec = section(st, _("Filling in a form"));
     row(st, &sec, _("Fill in a field, check a box, choose an option"), _("Click on it"));
     row(st, &sec, _("Keep what you typed"), _("Enter, Tab, click outside (Ctrl+Enter if it has several lines)"));
