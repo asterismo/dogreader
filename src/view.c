@@ -71,6 +71,13 @@ struct _DogView {
     Place          pending;        /* a dónde ir cuando ya tenga tamaño */
     gboolean       has_pending;
     GArray        *marks;          /* DogMark (de la ventana) */
+    /* selección de texto: desde (sel_p0, sel_i0) hasta (sel_p1, sel_i1) */
+    TextCache     *tc;
+    gboolean       selecting, has_sel;
+    int            sel_p0, sel_i0, sel_p1, sel_i1;
+    /* búsqueda */
+    GPtrArray     *find;
+    int            find_page, find_idx;
     ViewMenuFunc   menu_cb;
     gpointer       menu_data;
 };
@@ -534,6 +541,58 @@ paint_surface(cairo_t *cr, cairo_surface_t *s, double x, double y, double f)
     cairo_restore(cr);
 }
 
+/* el orden de la selección: (pa, ia) antes que (pb, ib) */
+static void
+sel_bounds(DogView *v, int *pa, int *ia, int *pb, int *ib)
+{
+    if (v->sel_p0 < v->sel_p1 || (v->sel_p0 == v->sel_p1 && v->sel_i0 <= v->sel_i1)) {
+        *pa = v->sel_p0, *ia = v->sel_i0, *pb = v->sel_p1, *ib = v->sel_i1;
+    } else {
+        *pa = v->sel_p1, *ia = v->sel_i1, *pb = v->sel_p0, *ib = v->sel_i0;
+    }
+}
+
+static void
+paint_selection(DogView *v, cairo_t *cr, int i, int x, int y)
+{
+    int       pa, ia, pb, ib;
+    PageText *t;
+
+    if (!v->has_sel)
+        return;
+    sel_bounds(v, &pa, &ia, &pb, &ib);
+    if (i < pa || i > pb)
+        return;
+    t = text_get(v->tc, v->doc, i);
+    cairo_set_source_rgba(cr, .2, .4, .8, .35);
+    text_paint_range(t, i == pa ? ia : 0, i == pb ? ib : t->n, cr, x, y, scale_of(v));
+}
+
+static void
+paint_find(DogView *v, cairo_t *cr, int i, int x, int y)
+{
+    GArray *a;
+    guint   k;
+    double  s = scale_of(v);
+
+    if (!v->find || (guint)i >= v->find->len || !(a = g_ptr_array_index(v->find, i)))
+        return;
+    for (k = 0; k < a->len; k++) {
+        DogRect *r = &g_array_index(a, DogRect, k);
+        gboolean cur = i == v->find_page && (int)k == v->find_idx;
+        cairo_rectangle(cr, x + r->x1 * s - 1, y + r->y1 * s - 1, (r->x2 - r->x1) * s + 2,
+                        (r->y2 - r->y1) * s + 2);
+        if (cur)
+            cairo_set_source_rgba(cr, 1, .5, 0, .5);
+        else
+            cairo_set_source_rgba(cr, 1, .85, 0, .4);
+        cairo_fill_preserve(cr);
+        cairo_set_source_rgba(cr, .6, .3, 0, cur ? .9 : .4);
+        cairo_set_line_width(cr, 1);
+        cairo_stroke(cr);
+    }
+}
+
 static void
 draw_page(DogView *v, cairo_t *cr, int i, int x, int y)
 {
@@ -560,6 +619,9 @@ draw_page(DogView *v, cairo_t *cr, int i, int x, int y)
         paint_surface(cr, c->hi, x + c->hi_rect.x * f, y + c->hi_rect.y * f, f);
     }
     cairo_restore(cr);
+
+    paint_find(v, cr, i, x, y);
+    paint_selection(v, cr, i, x, y);
 
     cairo_set_line_width(cr, 1);
     cairo_set_source_rgb(cr, .33, .34, .36);
@@ -928,11 +990,68 @@ follow(DogView *v, PopplerAction *a)
 
 /* ---- mouse ----------------------------------------------------------- */
 
+/* Lo que se copia al soltar (el portapapeles de seleccionar del medio) */
+static void
+sel_to_primary(DogView *v)
+{
+    char *t;
+
+    if (!v->has_sel)
+        return;
+    t = view_selection_text(v);
+    if (*t)
+        gtk_clipboard_set_text(gtk_widget_get_clipboard(v->area, GDK_SELECTION_PRIMARY), t, -1);
+    g_free(t);
+}
+
+/* Empieza o cambia la selección en el punto (wx, wy) de la ventana;
+ * clicks: 1 letra, 2 palabra, 3 renglón. FALSE si la página no tiene texto
+ * (un escaneo): ahí arrastrar mueve la hoja. */
+static gboolean
+select_at(DogView *v, double wx, double wy, int clicks, gboolean extend)
+{
+    double    px, py;
+    int       page = point_at(v, wx, wy, &px, &py), i, a, b;
+    PageText *t = text_get(v->tc, v->doc, page);
+
+    if (t->n == 0 && !extend)
+        return FALSE;
+    i = text_index_at(t, px, py);
+    if (extend && v->has_sel) {
+        v->sel_p1 = page;
+        v->sel_i1 = i;
+    } else if (clicks >= 2) {
+        text_word_at(t, i - (i > 0 && i == t->n), clicks >= 3, &a, &b);
+        v->sel_p0 = v->sel_p1 = page;
+        v->sel_i0 = a;
+        v->sel_i1 = b;
+        v->has_sel = b > a;
+    } else {
+        v->sel_p0 = v->sel_p1 = page;
+        v->sel_i0 = v->sel_i1 = i;
+        v->has_sel = FALSE;   /* todavía vacía */
+    }
+    gtk_widget_queue_draw(v->area);
+    return TRUE;
+}
+
 static gboolean
 on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
 {
     gtk_widget_grab_focus(w);
-    if (!v->doc || ev->type != GDK_BUTTON_PRESS)
+    if (!v->doc)
+        return FALSE;
+    if (ev->button == 1 && (ev->type == GDK_2BUTTON_PRESS || ev->type == GDK_3BUTTON_PRESS)) {
+        /* doble clic: la palabra; triple: el renglón */
+        if (!v->press_link && select_at(v, ev->x, ev->y, ev->type == GDK_2BUTTON_PRESS ? 2 : 3, FALSE)) {
+            v->selecting = FALSE;
+            v->dragging = FALSE;
+            sel_to_primary(v);
+            notify(v);
+        }
+        return TRUE;
+    }
+    if (ev->type != GDK_BUTTON_PRESS)
         return FALSE;
     if (ev->button == 8 || ev->button == 9) {   /* botones laterales */
         if (ev->button == 8)
@@ -952,11 +1071,26 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
         return FALSE;
     v->dragging = TRUE;
     v->dragged = FALSE;
+    v->selecting = FALSE;
     v->drag_x = ev->x_root;
     v->drag_y = ev->y_root;
     v->drag_h = v->hadj->value;
     v->drag_v = v->vadj->value;
     v->press_link = ev->button == 1 ? link_at(v, ev->x, ev->y, &v->press_link_page) : NULL;
+    /* el botón izquierdo selecciona texto (con Mayús, extiende la
+     * selección); en una página sin texto, mueve la hoja como el del medio */
+    if (ev->button == 1 && !v->press_link) {
+        gboolean had = v->has_sel;
+        if (select_at(v, ev->x, ev->y, 1, (ev->state & GDK_SHIFT_MASK) && had)) {
+            v->selecting = TRUE;
+            if (had && !(ev->state & GDK_SHIFT_MASK))
+                notify(v);   /* la anterior se fue */
+        } else if (had) {
+            v->has_sel = FALSE;
+            gtk_widget_queue_draw(v->area);
+            notify(v);
+        }
+    }
     return TRUE;
 }
 
@@ -967,6 +1101,14 @@ on_release(GtkWidget *w, GdkEventButton *ev, DogView *v)
         return FALSE;
     v->dragging = FALSE;
     gdk_window_set_cursor(w->window, v->over_link ? v->hand : NULL);
+    if (v->selecting) {
+        v->selecting = FALSE;
+        if (v->has_sel) {
+            sel_to_primary(v);
+            notify(v);
+        }
+        return TRUE;
+    }
     if (!v->dragged && v->press_link) {
         int                 page;
         PopplerLinkMapping *m = link_at(v, ev->x, ev->y, &page);
@@ -985,6 +1127,25 @@ on_motion(GtkWidget *w, GdkEventMotion *ev, DogView *v)
 
     if (!v->doc)
         return FALSE;
+    if (v->dragging && v->selecting) {
+        double px, py;
+        int    page = point_at(v, ev->x, ev->y, &px, &py);
+        PageText *t = text_get(v->tc, v->doc, page);
+        int    i = text_index_at(t, px, py);
+        if (page != v->sel_p1 || i != v->sel_i1) {
+            v->sel_p1 = page;
+            v->sel_i1 = i;
+            v->has_sel = v->sel_p0 != v->sel_p1 || v->sel_i0 != v->sel_i1;
+            gtk_widget_queue_draw(v->area);
+        }
+        /* arrastrando contra el borde, la página se corre sola */
+        if (ev->y < 0)
+            scroll_by(v, 0, ev->y);
+        else if (ev->y > area_h(v))
+            scroll_by(v, 0, ev->y - area_h(v));
+        gdk_event_request_motions(ev);
+        return TRUE;
+    }
     if (v->dragging) {
         double dx = ev->x_root - v->drag_x, dy = ev->y_root - v->drag_y;
         if (!v->dragged && hypot(dx, dy) > 4) {
@@ -1114,6 +1275,7 @@ view_new(void)
     v->back = g_array_new(FALSE, FALSE, sizeof(Place));
     v->fwd = g_array_new(FALSE, FALSE, sizeof(Place));
     v->owner = render_owner_new(on_rendered, v);
+    v->tc = text_cache_new();
     v->hand = gdk_cursor_new(GDK_HAND2);
     v->grab = gdk_cursor_new(GDK_FLEUR);
 
@@ -1173,6 +1335,7 @@ view_free(DogView *v)
         doc_unref(v->doc);
     }
     g_free(v->pos);
+    text_cache_free(v->tc);
     g_array_free(v->back, TRUE);
     g_array_free(v->fwd, TRUE);
     gdk_cursor_unref(v->hand);
@@ -1200,6 +1363,9 @@ view_set_doc(DogView *v, DogDoc *doc)
     g_array_set_size(v->back, 0);
     g_array_set_size(v->fwd, 0);
     v->has_pending = FALSE;
+    text_cache_clear(v->tc);
+    v->has_sel = v->selecting = FALSE;
+    v->find = NULL;
     if (doc) {
         v->pos = g_new0(GdkRectangle, MAX(doc->n_pages, 1));
         v->cache = g_new0(PageCache, MAX(doc->n_pages, 1));
@@ -1429,4 +1595,86 @@ view_set_dual(DogView *v, gboolean dual)
         schedule_update(v);
     }
     notify(v);
+}
+
+/* ---- selección y búsqueda -------------------------------------------- */
+
+gboolean
+view_has_selection(DogView *v)
+{
+    return v->doc && v->has_sel;
+}
+
+char *
+view_selection_text(DogView *v)
+{
+    GString *out = g_string_new(NULL);
+    int      pa, ia, pb, ib, p;
+
+    if (!view_has_selection(v))
+        return g_string_free(out, FALSE);
+    sel_bounds(v, &pa, &ia, &pb, &ib);
+    for (p = pa; p <= pb && p < v->doc->n_pages; p++) {
+        PageText *t = text_get(v->tc, v->doc, p);
+        char     *s = text_range(t, p == pa ? ia : 0, p == pb ? ib : t->n);
+        if (out->len && out->str[out->len - 1] != '\n' && *s)
+            g_string_append_c(out, '\n');
+        g_string_append(out, s);
+        g_free(s);
+    }
+    return g_string_free(out, FALSE);
+}
+
+void
+view_select_all(DogView *v)
+{
+    if (!v->doc)
+        return;
+    v->sel_p0 = 0;
+    v->sel_i0 = 0;
+    v->sel_p1 = v->doc->n_pages - 1;
+    v->sel_i1 = G_MAXINT / 2;   /* hasta el final de la última */
+    v->has_sel = TRUE;
+    gtk_widget_queue_draw(v->area);
+    notify(v);
+}
+
+void
+view_clear_selection(DogView *v)
+{
+    if (!v->has_sel)
+        return;
+    v->has_sel = FALSE;
+    gtk_widget_queue_draw(v->area);
+    notify(v);
+}
+
+void
+view_set_find(DogView *v, GPtrArray *pages, int cur_page, int cur_idx)
+{
+    v->find = pages;
+    v->find_page = cur_page;
+    v->find_idx = cur_idx;
+    gtk_widget_queue_draw(v->area);
+}
+
+/* Que se vea el rectángulo r (de lo encontrado): si no está a la vista, a
+ * un tercio de la altura de la ventana */
+void
+view_show_rect(DogView *v, int page, const DogRect *r)
+{
+    double s = scale_of(v), x0, y0, x1, y1;
+
+    if (!v->doc || page < 0 || page >= v->doc->n_pages || v->doc_h <= 0)
+        return;
+    x0 = v->pos[page].x + xoff(v) + r->x1 * s;
+    x1 = v->pos[page].x + xoff(v) + r->x2 * s;
+    y0 = v->pos[page].y + r->y1 * s;
+    y1 = v->pos[page].y + r->y2 * s;
+    if (y0 < v->vadj->value || y1 > v->vadj->value + area_h(v)) {
+        remember(v);
+        gtk_adjustment_set_value(v->vadj, CLAMP(y0 - area_h(v) / 3.0, 0, v->vadj->upper - v->vadj->page_size));
+    }
+    if (x0 < v->hadj->value || x1 > v->hadj->value + area_w(v))
+        gtk_adjustment_set_value(v->hadj, CLAMP(x0 - area_w(v) / 3.0, 0, v->hadj->upper - v->hadj->page_size));
 }

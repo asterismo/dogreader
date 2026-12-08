@@ -41,10 +41,11 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapa 1 de 6, los marcadores y la mitad de la etapa
-2.** Abrir, mostrar, scroll fluido, zoom, ajustar al ancho o al alto,
-doble página, marcadores con texto y el panel lateral (índice, miniaturas
-y marcadores). Falta de la etapa 2 buscar y copiar texto. El panel lateral, buscar,
+**Versión 0.1.0: etapas 1, 2 y 3 de 6, más los marcadores.** Abrir,
+mostrar, scroll fluido, zoom, ajustar al ancho o al alto, doble página,
+panel lateral (índice, miniaturas y marcadores), buscar, seleccionar y
+copiar texto, e imprimir. Faltan los formularios, los comentarios y otros
+formatos (DjVu…). El panel lateral, buscar,
 copiar texto, imprimir, los formularios y los comentarios vienen en las
 etapas siguientes (ver [Plan](#plan)).
 
@@ -87,13 +88,50 @@ etapas siguientes (ver [Plan](#plan)).
   *Inicio*/*Fin*. *←* y *→* pasan de página cuando la página entra a lo
   ancho. *Ctrl+RePág*/*Ctrl+AvPág* van a la página anterior o siguiente,
   *Ctrl+Inicio*/*Ctrl+Fin* a la primera o la última. Arrastrar con el
-  botón izquierdo o el del medio mueve la hoja como con la mano.
+  botón del medio mueve la hoja como con la mano (en las páginas
+  escaneadas, también con el izquierdo).
 - **Ir a una página**: el cuadro de la barra (*Ctrl+G*) acepta el número
   o el rótulo de la página, si el PDF los tiene («xii», «A-3»).
 - **Enlaces**: los enlaces internos (el índice de un libro hecho con LaTeX,
   por ejemplo) llevan a su página; los de internet se abren en el
   navegador. **Atrás** y **Adelante** (*Alt+←*, *Alt+→* y los botones
   laterales del mouse) vuelven a donde estabas antes de un salto.
+- **Abre con el panel lateral desplegado y la página entera a la vista**
+  (ajustada al alto). Si cambiás el ajuste o cerrás el panel, la próxima
+  vez abre como lo dejaste.
+- **Seleccionar y copiar texto**, cuando el PDF lo tiene:
+  - Arrastrar con el botón izquierdo selecciona; doble clic, la palabra;
+    triple clic, el renglón; *Mayús+clic* agranda la selección. Pasa de
+    una página a otra, y arrastrando contra el borde la página se corre
+    sola.
+  - *Ctrl+C* copia; lo seleccionado también queda para pegar con el botón
+    del medio, como en cualquier programa de X. *Ctrl+A* selecciona todo
+    el documento y *Esc* quita la selección.
+  - En una página escaneada (sin texto), arrastrar con el botón izquierdo
+    mueve la hoja, como el botón del medio en cualquier página.
+  - El texto de cada página se pide una sola vez y se guardan las últimas
+    ocho: seleccionar nunca espera al hilo que dibuja.
+- **Buscar** (*Ctrl+F*): una barra abajo, como en Firefox.
+  - Busca mientras escribís, desde la página que estás leyendo hacia
+    adelante: la primera coincidencia aparece enseguida aunque el libro
+    tenga mil páginas, y la ventana no se traba (se busca de a una página,
+    sin esperar al hilo que dibuja).
+  - Todas las coincidencias se marcan en amarillo y la actual en naranja.
+    *Enter* o *F3* va a la siguiente; *Mayús+Enter* o *Mayús+F3*, a la
+    anterior. Dice cuántas hay (*892 coincidencias*) o *No se encontró*
+    (y el cuadro se pone rojizo).
+  - *Mayúsculas y minúsculas* y *Palabras enteras*. Con texto seleccionado,
+    *Ctrl+F* busca eso. *Esc* cierra la barra.
+- **Imprimir** (*Ctrl+P*, o el botón *Imprimir*): el diálogo de impresión
+  de GTK, con la impresora (CUPS), las copias, las páginas («la actual»,
+  «1-3, 30»), dos o cuatro páginas por hoja o imprimir a un PDF.
+  - Cada página va ajustada al papel y centrada; si es apaisada y el papel
+    no, se gira.
+  - Se imprimen también los comentarios y los campos de formulario que el
+    PDF marca como imprimibles.
+  - El papel propuesto es el del documento (A4, Carta…), y lo elegido en
+    la impresora se recuerda mientras el programa está abierto. La vista
+    previa se abre en DogReader.
 - **Panel lateral izquierdo** (*F9*, o el botón *Panel*), con tres
   pestañas:
   - **Índice** (*Ctrl+Alt+1*): los capítulos y secciones del PDF, con su
@@ -150,6 +188,8 @@ etapas siguientes (ver [Plan](#plan)).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
 
+<p align="center"><img src="data/screenshots/buscar.png" alt="Buscar: las coincidencias en amarillo y la actual en naranja" width="640"></p>
+
 <p align="center"><img src="data/screenshots/panel.png" alt="El panel lateral con el índice" width="640"></p>
 
 <p align="center"><img src="data/screenshots/marcadores.png" alt="El menú Marcadores y la cinta de un marcador en la página" width="640"></p>
@@ -170,6 +210,7 @@ etapas siguientes (ver [Plan](#plan)).
 | `poppler`, `poppler-data` | l | leer y dibujar los PDF |
 | `shared-mime-info` | l | reconocer los PDF en el diálogo de abrir |
 | `xdg-utils` | x | abrir los enlaces de internet (respaldo de `xdg-open`) |
+| `cups` | ap | imprimir (el diálogo también imprime a un PDF sin él) |
 | `gcc`, `make`, `pkg-config` | d | compilar |
 | `gettext-tools` | d | traducciones (opcional) |
 
@@ -270,6 +311,9 @@ y los `.po`.
 | Tecla | Función | Tecla | Función |
 |---|---|---|---|
 | `Ctrl+O` | Abrir (cada PDF en su ventana) | `F5` | Recargar |
+| `Ctrl+P` | Imprimir | `Ctrl+F` | Buscar |
+| `F3` / `Mayús+F3` | Coincidencia siguiente / anterior | `Ctrl+C` | Copiar el texto seleccionado |
+| `Ctrl+A` | Seleccionar todo | doble / triple clic | Seleccionar la palabra / el renglón |
 | `Ctrl+W` | Cerrar la ventana | `Ctrl+Q` | Salir (todas las ventanas) |
 | `Ctrl++`, `+`, `Ctrl+rueda` | Acercar | `Ctrl+-`, `-` | Alejar |
 | `Ctrl+0` | Tamaño real | `Ctrl+1` / `Ctrl+2` | Ajustar al alto / al ancho |
@@ -298,8 +342,8 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
    visible y las vecinas, primero en baja resolución), zoom, ajustar al
    ancho y al alto, doble página~~ ✔
 2. ~~Panel lateral izquierdo con el índice (capítulos), las páginas en
-   miniatura y los marcadores~~ ✔; buscar texto; seleccionar y copiar texto
-3. Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)
+   miniatura y los marcadores; buscar texto; seleccionar y copiar texto~~ ✔
+3. ~~Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)~~ ✔
 4. Completar formularios PDF y guardarlos
 5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
    resaltado, subrayado, tachado, rectángulo y círculo), guardados en el
@@ -307,6 +351,10 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
 6. Pulido, atajos de teclado (*F1*) y README
 
 Fuera de plan, ya hechos: ~~marcadores con texto, guardados en DogReader~~ ✔
+
+Fuera de plan, para después: otros formatos parecidos al PDF que se puedan
+leer con lo que trae Slackware 15.0: DjVu (djvulibre), cómics CBZ/CBR
+(libarchive) y TIFF de varias páginas (libtiff).
 
 ## Estructura
 
@@ -324,6 +372,9 @@ src/view.c      la vista: disposición de las páginas, scroll, zoom, ajustes,
 src/render.c    el hilo que dibuja las páginas: cola con prioridades,
                 descarte de lo que ya no se ve
 src/doc.c       el documento abierto (poppler), compartido con el hilo
+src/text.c      el texto de las páginas: seleccionar, palabra, renglón, copiar
+src/search.c    buscar: la barra de abajo y la búsqueda de a una página
+src/print.c     imprimir con el diálogo de GTK
 src/sidebar.c   panel lateral: índice, miniaturas (por el hilo de dibujo,
                 solo las visibles) y marcadores
 src/marks.c     marcadores: agregar, cambiar, quitar, el menú, Administrar

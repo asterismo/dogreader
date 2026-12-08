@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dogreader 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/asterismo/dogreader/issues\n"
-"POT-Creation-Date: 2026-12-08 12:54-0300\n"
+"POT-Creation-Date: 2026-12-08 13:47-0300\n"
 "PO-Revision-Date: 2026-12-08 12:29-0300\n"
 "Last-Translator: Santiago Roland Alvarez (@asterismo)\n"
 "Language-Team: Spanish\n"
@@ -24,381 +24,433 @@ msgid ""
 "Opens each PDF in its own window.\n"
 msgstr "Uso: %s [ARCHIVO.pdf ...]\n\nAbre cada PDF en su propia ventana.\n"
 
-#: src/tbstyle.c:225 src/window.c:588
+#: src/tbstyle.c:225 src/window.c:612
 msgid "_Compact Toolbar"
 msgstr "Barra de herramientas _compacta"
 
-#: src/tbstyle.c:229 src/window.c:588
+#: src/tbstyle.c:229 src/window.c:612
 msgid "Only small icons in the toolbar, without the names"
 msgstr "Solo íconos chicos en la barra de herramientas, sin los nombres"
 
-#: src/window.c:89
+#: src/window.c:91
 #, c-format
 msgid "of %d"
 msgstr "de %d"
 
-#: src/window.c:97
+#: src/window.c:99
 #, c-format
 msgid "Page %d (%s) of %d"
 msgstr "Página %d (%s) de %d"
 
-#: src/window.c:99
+#: src/window.c:101
 #, c-format
 msgid "Page %d of %d"
 msgstr "Página %d de %d"
 
-#: src/window.c:129
+#: src/window.c:131
 msgid "Password"
 msgstr "Contraseña"
 
-#: src/window.c:135
+#: src/window.c:137
 msgid "The password is wrong. Try again:"
 msgstr "La contraseña no es correcta. Probá de nuevo:"
 
-#: src/window.c:136
+#: src/window.c:138
 #, c-format
 msgid "«<b>%s</b>» is protected with a password:"
 msgstr "«<b>%s</b>» está protegido con contraseña:"
 
-#: src/window.c:218
+#: src/window.c:221
 #, c-format
 msgid "Could not open «%s»"
 msgstr "No se pudo abrir «%s»"
 
-#: src/window.c:279
+#: src/window.c:282
 #, c-format
 msgid "Could not reload «%s»"
 msgstr "No se pudo volver a leer «%s»"
 
-#: src/window.c:341
+#: src/window.c:344
 msgid "Open PDF"
 msgstr "Abrir PDF"
 
-#: src/window.c:347
+#: src/window.c:350
 msgid "PDF documents"
 msgstr "Documentos PDF"
 
-#: src/window.c:353
+#: src/window.c:356
 msgid "All files"
 msgstr "Todos los archivos"
 
-#: src/window.c:523
+#: src/window.c:540
 msgid "License: GNU GPL version 3 or later"
 msgstr "Licencia: GNU GPL versión 3 o posterior"
 
-#: src/window.c:531
+#: src/window.c:548
 msgid ""
 "The dog keeps your place.\n"
 "A lightweight PDF reader in GTK2."
 msgstr "El perro te guarda la página.\nUn lector de PDF liviano en GTK2."
 
-#: src/window.c:543
+#: src/window.c:560
 msgid "_File"
 msgstr "_Archivo"
 
-#: src/window.c:544
+#: src/window.c:561
+msgid "_Edit"
+msgstr "_Editar"
+
+#: src/window.c:562
 msgid "_View"
 msgstr "_Ver"
 
-#: src/window.c:545 src/marks.c:607
+#: src/window.c:563 src/marks.c:607
 msgid "_Go"
 msgstr "_Ir"
 
-#: src/window.c:546 src/window.c:574
+#: src/window.c:564 src/window.c:598
 msgid "_Bookmarks"
 msgstr "_Marcadores"
 
-#: src/window.c:547
+#: src/window.c:565
 msgid "_Help"
 msgstr "Ay_uda"
 
-#: src/window.c:549
+#: src/window.c:567
 msgid "_Open…"
 msgstr "_Abrir…"
 
-#: src/window.c:549
+#: src/window.c:567
 msgid "Open a PDF (each one in its own window)"
 msgstr "Abrir un PDF (cada uno en su ventana)"
 
-#: src/window.c:550
+#: src/window.c:568
 msgid "_Reload"
 msgstr "_Recargar"
 
-#: src/window.c:550
+#: src/window.c:568
 msgid "Read the file again"
 msgstr "Volver a leer el archivo"
 
-#: src/window.c:551
+#: src/window.c:569
+msgid "_Print…"
+msgstr "_Imprimir…"
+
+#: src/window.c:569
+msgid "Print the document"
+msgstr "Imprimir el documento"
+
+#: src/window.c:570
+msgid "_Copy"
+msgstr "_Copiar"
+
+#: src/window.c:570
+msgid "Copy the selected text"
+msgstr "Copiar el texto seleccionado"
+
+#: src/window.c:571
+msgid "Select _All"
+msgstr "Seleccionar _todo"
+
+#: src/window.c:571
+msgid "Select the text of the whole document"
+msgstr "Seleccionar el texto de todo el documento"
+
+#: src/window.c:572
+msgid "_Find…"
+msgstr "_Buscar…"
+
+#: src/window.c:572
+msgid "Find text in the document"
+msgstr "Buscar un texto en el documento"
+
+#: src/window.c:573
+msgid "Find _Next"
+msgstr "Buscar el _siguiente"
+
+#: src/window.c:574
+msgid "Find Pre_vious"
+msgstr "Buscar el _anterior"
+
+#: src/window.c:575
 msgid "_Close"
 msgstr "_Cerrar"
 
-#: src/window.c:552
+#: src/window.c:576
 msgid "_Quit"
 msgstr "_Salir"
 
-#: src/window.c:552
+#: src/window.c:576
 msgid "Close every window"
 msgstr "Cerrar todas las ventanas"
 
-#: src/window.c:554
+#: src/window.c:578
 msgid "Zoom _In"
 msgstr "_Acercar"
 
-#: src/window.c:554
+#: src/window.c:578
 msgid "Zoom in"
 msgstr "Acercar"
 
-#: src/window.c:555
+#: src/window.c:579
 msgid "Zoom _Out"
 msgstr "A_lejar"
 
-#: src/window.c:555
+#: src/window.c:579
 msgid "Zoom out"
 msgstr "Alejar"
 
-#: src/window.c:556
+#: src/window.c:580
 msgid "_Actual Size"
 msgstr "_Tamaño real"
 
-#: src/window.c:556
+#: src/window.c:580
 msgid "The real size of the paper"
 msgstr "El tamaño real de la hoja"
 
-#: src/window.c:558
+#: src/window.c:582
 msgid "_Previous Page"
 msgstr "Página _anterior"
 
-#: src/window.c:558
+#: src/window.c:582
 msgid "Go to the previous page"
 msgstr "Ir a la página anterior"
 
-#: src/window.c:559
+#: src/window.c:583
 msgid "_Next Page"
 msgstr "Página _siguiente"
 
-#: src/window.c:559
+#: src/window.c:583
 msgid "Go to the next page"
 msgstr "Ir a la página siguiente"
 
-#: src/window.c:560
+#: src/window.c:584
 msgid "_First Page"
 msgstr "_Primera página"
 
-#: src/window.c:561
+#: src/window.c:585
 msgid "_Last Page"
 msgstr "Ú_ltima página"
 
-#: src/window.c:562
+#: src/window.c:586
 msgid "_Go to Page…"
 msgstr "_Ir a la página…"
 
-#: src/window.c:562
+#: src/window.c:586
 msgid "Type the page number"
 msgstr "Escribir el número de página"
 
-#: src/window.c:563
+#: src/window.c:587
 msgid "_Back"
 msgstr "_Atrás"
 
-#: src/window.c:563
+#: src/window.c:587
 msgid "Back to where you were before the jump"
 msgstr "Volver a donde estabas antes del salto"
 
-#: src/window.c:564
+#: src/window.c:588
 msgid "_Forward"
 msgstr "A_delante"
 
-#: src/window.c:566
+#: src/window.c:590
 msgid "_Add Bookmark…"
 msgstr "_Agregar marcador…"
 
-#: src/window.c:566
+#: src/window.c:590
 msgid ""
 "A bookmark with a text where this screen begins (right click: in another "
 "place)"
 msgstr "Un marcador con un texto donde empieza esta pantalla (con el clic derecho, en otro lugar)"
 
-#: src/window.c:567
+#: src/window.c:591
 msgid "_Manage Bookmarks…"
 msgstr "_Administrar marcadores…"
 
-#: src/window.c:567
+#: src/window.c:591
 msgid "Go to, rename or remove the bookmarks"
 msgstr "Ir a los marcadores, cambiarles el nombre o quitarlos"
 
-#: src/window.c:568
+#: src/window.c:592
 msgid "_Previous Bookmark"
 msgstr "Marcador _anterior"
 
-#: src/window.c:569
+#: src/window.c:593
 msgid "_Next Bookmark"
 msgstr "Marcador _siguiente"
 
-#: src/window.c:570
+#: src/window.c:594
 msgid "_Save Bookmarks"
 msgstr "_Guardar los marcadores"
 
-#: src/window.c:570
+#: src/window.c:594
 msgid "Save the bookmarks (in DogReader, not in the PDF)"
 msgstr "Guardar los marcadores (en DogReader, no en el PDF)"
 
-#: src/window.c:572
+#: src/window.c:596
 msgid "_Contents"
 msgstr "Í_ndice"
 
-#: src/window.c:572
+#: src/window.c:596
 msgid "The table of contents in the side panel"
 msgstr "El índice en el panel lateral"
 
-#: src/window.c:573
+#: src/window.c:597
 msgid "_Thumbnails"
 msgstr "_Miniaturas"
 
-#: src/window.c:573
+#: src/window.c:597
 msgid "The pages in thumbnails in the side panel"
 msgstr "Las páginas en miniatura en el panel lateral"
 
-#: src/window.c:574
+#: src/window.c:598
 msgid "The bookmarks in the side panel"
 msgstr "Los marcadores en el panel lateral"
 
-#: src/window.c:575
+#: src/window.c:599
 msgid "Go to the Side _Panel"
 msgstr "Ir al _panel lateral"
 
-#: src/window.c:575
+#: src/window.c:599
 msgid "The keyboard goes to the side panel, and back"
 msgstr "El teclado va al panel lateral, y vuelve"
 
-#: src/window.c:576
+#: src/window.c:600
 msgid "Side Pa_nel Shows"
 msgstr "En el panel _lateral"
 
-#: src/window.c:578
+#: src/window.c:602
 msgid "_Keyboard Shortcuts"
 msgstr "_Atajos de teclado"
 
-#: src/window.c:579
+#: src/window.c:603
 msgid "_About"
 msgstr "A_cerca de"
 
-#: src/window.c:583
+#: src/window.c:607
 msgid "Side _Panel"
 msgstr "_Panel lateral"
 
-#: src/window.c:583
+#: src/window.c:607
 msgid "Contents, thumbnails and bookmarks on the left"
 msgstr "Índice, miniaturas y marcadores a la izquierda"
 
-#: src/window.c:584
+#: src/window.c:608
 msgid "Fit _Width"
 msgstr "Ajustar al _ancho"
 
-#: src/window.c:584
+#: src/window.c:608
 msgid "The page as wide as the window"
 msgstr "La página tan ancha como la ventana"
 
-#: src/window.c:585
+#: src/window.c:609
 msgid "Fit _Page"
 msgstr "Ajustar al a_lto"
 
-#: src/window.c:585
+#: src/window.c:609
 msgid "The whole page in the window, top to bottom"
 msgstr "La página entera en la ventana, de arriba abajo"
 
-#: src/window.c:586
+#: src/window.c:610
 msgid "_Dual Page"
 msgstr "_Doble página"
 
-#: src/window.c:586
+#: src/window.c:610
 msgid "Two pages side by side, like an open book"
 msgstr "Dos páginas una al lado de la otra, como un libro abierto"
 
-#: src/window.c:587
+#: src/window.c:611
 msgid "_Full Screen"
 msgstr "_Pantalla completa"
 
-#: src/window.c:694
+#: src/window.c:722
 msgid "Page: type a number and press Enter (Ctrl+G)"
 msgstr "Página: escribí un número y apretá Enter (Ctrl+G)"
 
-#: src/window.c:898
+#: src/window.c:939
 msgid "_Edit Bookmark…"
 msgstr "_Cambiar el marcador…"
 
-#: src/window.c:899
+#: src/window.c:940
 msgid "_Remove Bookmark"
 msgstr "_Quitar el marcador"
 
-#: src/window.c:902
+#: src/window.c:943
 msgid "_Add Bookmark Here…"
 msgstr "_Agregar un marcador acá…"
 
-#: src/window.c:961
+#: src/window.c:1003
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/window.c:962
+#: src/window.c:1004
 msgid "Next"
 msgstr "Siguiente"
 
-#: src/window.c:963
+#: src/window.c:1005
 msgid "Zoom In"
 msgstr "Acercar"
 
-#: src/window.c:964
+#: src/window.c:1006
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: src/window.c:965
+#: src/window.c:1007
 msgid "Width"
 msgstr "Ancho"
 
-#: src/window.c:966
+#: src/window.c:1008
 msgid "Height"
 msgstr "Alto"
 
-#: src/window.c:967
+#: src/window.c:1009
 msgid "Dual"
 msgstr "Doble"
 
-#: src/window.c:968
+#: src/window.c:1010
 msgid "Open"
 msgstr "Abrir"
 
-#: src/window.c:969
+#: src/window.c:1011
 msgid "100 %"
 msgstr "100 %"
 
-#: src/window.c:970
+#: src/window.c:1012
 msgid "First"
 msgstr "Primera"
 
-#: src/window.c:971
+#: src/window.c:1013
 msgid "Last"
 msgstr "Última"
 
-#: src/window.c:972 src/marks.c:595
+#: src/window.c:1014 src/marks.c:595
 msgid "Bookmark"
 msgstr "Marcador"
 
-#: src/window.c:973
+#: src/window.c:1015
 msgid "Panel"
 msgstr "Panel"
 
-#: src/window.c:974 src/sidebar.c:507
+#: src/window.c:1016
+msgid "Print"
+msgstr "Imprimir"
+
+#: src/window.c:1017
+msgid "Find"
+msgstr "Buscar"
+
+#: src/window.c:1018 src/sidebar.c:537
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: src/window.c:1020
+#: src/window.c:1064
 msgid "Format and size of the file"
 msgstr "Formato y tamaño del archivo"
 
-#: src/window.c:1021
+#: src/window.c:1065
 msgid "Paper size of this page"
 msgstr "Tamaño de la hoja de esta página"
 
-#: src/view.c:649
+#: src/view.c:711
 msgid "Open a PDF with Ctrl+O, or drop it here."
 msgstr "Abrí un PDF con Ctrl+O, o arrastralo hasta acá."
 
@@ -476,8 +528,8 @@ msgid "Drag the page"
 msgstr "Arrastrar la página"
 
 #: src/shortcuts.c:106
-msgid "Left or middle button"
-msgstr "Botón izquierdo o del medio"
+msgid "Middle button (left, on scanned pages)"
+msgstr "Botón del medio (el izquierdo, en páginas escaneadas)"
 
 #: src/shortcuts.c:107
 msgid "Back / forward (mouse)"
@@ -512,50 +564,102 @@ msgid "Mouse over its red ribbon"
 msgstr "El mouse sobre su cinta roja"
 
 #: src/shortcuts.c:112
+msgid "Selecting text"
+msgstr "Seleccionar texto"
+
+#: src/shortcuts.c:113
+msgid "Select"
+msgstr "Seleccionar"
+
+#: src/shortcuts.c:113
+msgid "Drag with the left button"
+msgstr "Arrastrar con el botón izquierdo"
+
+#: src/shortcuts.c:114
+msgid "A word / a line"
+msgstr "Una palabra / un renglón"
+
+#: src/shortcuts.c:114
+msgid "Double / triple click"
+msgstr "Doble / triple clic"
+
+#: src/shortcuts.c:115
+msgid "Extend the selection"
+msgstr "Agrandar la selección"
+
+#: src/shortcuts.c:115
+msgid "Shift+click"
+msgstr "Mayús+clic"
+
+#: src/shortcuts.c:116
+msgid "Remove the selection"
+msgstr "Quitar la selección"
+
+#: src/shortcuts.c:116 src/shortcuts.c:120
+msgid "Esc"
+msgstr "Esc"
+
+#: src/shortcuts.c:118
+msgid "In the search bar"
+msgstr "En la barra de búsqueda"
+
+#: src/shortcuts.c:119
+msgid "Next / previous match"
+msgstr "Coincidencia siguiente / anterior"
+
+#: src/shortcuts.c:119
+msgid "Enter / Shift+Enter"
+msgstr "Enter / Mayús+Enter"
+
+#: src/shortcuts.c:120
+msgid "Close the search"
+msgstr "Cerrar la búsqueda"
+
+#: src/shortcuts.c:122
 msgid "In the side panel"
 msgstr "En el panel lateral"
 
-#: src/shortcuts.c:113
+#: src/shortcuts.c:123
 msgid "Go to the chapter, page or bookmark"
 msgstr "Ir al capítulo, la página o el marcador"
 
-#: src/shortcuts.c:113
+#: src/shortcuts.c:123
 msgid "Click, arrows"
 msgstr "Clic, flechas"
 
-#: src/shortcuts.c:114
+#: src/shortcuts.c:124
 msgid "Rename / remove the bookmark"
 msgstr "Cambiar el nombre / quitar el marcador"
 
-#: src/shortcuts.c:114 src/shortcuts.c:118
+#: src/shortcuts.c:124 src/shortcuts.c:128
 msgid "F2 / Delete"
 msgstr "F2 / Supr"
 
-#: src/shortcuts.c:116
+#: src/shortcuts.c:126
 msgid "In Manage Bookmarks"
 msgstr "En Administrar marcadores"
 
-#: src/shortcuts.c:117
+#: src/shortcuts.c:127
 msgid "Go to the bookmark"
 msgstr "Ir al marcador"
 
-#: src/shortcuts.c:117
+#: src/shortcuts.c:127
 msgid "Enter, double click"
 msgstr "Enter, doble clic"
 
-#: src/shortcuts.c:118
+#: src/shortcuts.c:128
 msgid "Rename / remove"
 msgstr "Cambiar el nombre / quitar"
 
-#: src/shortcuts.c:119
+#: src/shortcuts.c:129
 msgid "Save the bookmarks"
 msgstr "Guardar los marcadores"
 
-#: src/shortcuts.c:119
+#: src/shortcuts.c:129
 msgid "Ctrl+S"
 msgstr "Ctrl+S"
 
-#: src/shortcuts.c:153
+#: src/shortcuts.c:163
 msgid "Keyboard Shortcuts"
 msgstr "Atajos de teclado"
 
@@ -636,14 +740,74 @@ msgstr "_Guardar"
 msgid "Save the bookmarks (Ctrl+S)"
 msgstr "Guardar los marcadores (Ctrl+S)"
 
-#: src/sidebar.c:454
+#: src/sidebar.c:483
 msgid "This document has no table of contents."
 msgstr "Este documento no tiene índice."
 
-#: src/sidebar.c:459
+#: src/sidebar.c:488
 msgid "Contents"
 msgstr "Índice"
 
-#: src/sidebar.c:486
+#: src/sidebar.c:515
 msgid "Thumbnails"
 msgstr "Miniaturas"
+
+#: src/search.c:55
+msgid "Not found"
+msgstr "No se encontró"
+
+#: src/search.c:58
+#, c-format
+msgid "%d found (searching… %d %%)"
+msgstr "%d encontradas (buscando… %d %%)"
+
+#: src/search.c:59
+#, c-format
+msgid "Searching… %d %%"
+msgstr "Buscando… %d %%"
+
+#: src/search.c:61
+#, c-format
+msgid "%d match"
+msgid_plural "%d matches"
+msgstr[0] "%d coincidencia"
+msgstr[1] "%d coincidencias"
+
+#: src/search.c:294
+msgid "Close the search (Esc)"
+msgstr "Cerrar la búsqueda (Esc)"
+
+#: src/search.c:296
+msgid "_Find:"
+msgstr "_Buscar:"
+
+#: src/search.c:303
+msgid "_Previous"
+msgstr "_Anterior"
+
+#: src/search.c:306
+msgid "Previous match (Shift+F3, Shift+Enter)"
+msgstr "Coincidencia anterior (Mayús+F3, Mayús+Enter)"
+
+#: src/search.c:308
+msgid "_Next"
+msgstr "_Siguiente"
+
+#: src/search.c:311
+msgid "Next match (F3, Enter)"
+msgstr "Coincidencia siguiente (F3, Enter)"
+
+#: src/search.c:313
+msgid "_Match case"
+msgstr "_Mayúsculas y minúsculas"
+
+#: src/search.c:315
+msgid "_Whole words"
+msgstr "_Palabras enteras"
+
+#: src/print.c:120
+msgid "Could not print"
+msgstr "No se pudo imprimir"
+
+#~ msgid "Left or middle button"
+#~ msgstr "Botón izquierdo o del medio"

@@ -49,6 +49,31 @@ char        *doc_page_label(DogDoc *d, int i);
 int          doc_find_label(DogDoc *d, const char *text);   /* -1 si no está */
 char        *doc_paper_name(double w, double h);   /* «A4, 210 × 297 mm» */
 
+/* ---- el texto de las páginas (text.c) -------------------------------- */
+
+typedef struct {
+    double x1, y1, x2, y2;          /* en puntos, desde arriba a la izquierda */
+} DogRect;
+
+typedef struct {
+    int      page;
+    char    *text;                  /* UTF-8 */
+    int      n;                     /* letras */
+    int     *offs;                  /* byte de cada letra (n + 1) */
+    DogRect *rects;                 /* rectángulo de cada letra */
+} PageText;
+
+typedef struct _TextCache TextCache;
+
+TextCache *text_cache_new(void);
+void       text_cache_clear(TextCache *c);
+void       text_cache_free(TextCache *c);
+PageText  *text_get(TextCache *c, DogDoc *doc, int page);   /* toma el lock */
+int        text_index_at(PageText *t, double x, double y);
+void       text_word_at(PageText *t, int i, gboolean line, int *a, int *b);
+char      *text_range(PageText *t, int a, int b);
+void       text_paint_range(PageText *t, int a, int b, cairo_t *cr, double ox, double oy, double s);
+
 /* ---- dibujo de las páginas en un hilo aparte (render.c) -------------- */
 
 typedef struct {
@@ -89,6 +114,7 @@ typedef void (*ViewMenuFunc)(GdkEventButton *ev, int page, double y, int mark, g
 
 typedef struct _DogView DogView;
 typedef struct _DogSidebar DogSidebar;
+typedef struct _DogFind DogFind;
 
 DogView   *view_new(void);
 GtkWidget *view_widget(DogView *v);       /* la tabla con el área y las barras */
@@ -101,6 +127,14 @@ void       view_set_menu_cb(DogView *v, ViewMenuFunc cb, gpointer data);
 void       view_set_marks(DogView *v, GArray *marks);   /* DogMark; los dibuja al costado */
 void       view_marks_changed(DogView *v);
 void       view_jump_point(DogView *v, int page, double y);   /* con historial */
+/* selección de texto */
+gboolean   view_has_selection(DogView *v);
+char      *view_selection_text(DogView *v);
+void       view_select_all(DogView *v);
+void       view_clear_selection(DogView *v);
+/* lo encontrado al buscar: por página, un GArray de DogRect (o NULL) */
+void       view_set_find(DogView *v, GPtrArray *pages, int cur_page, int cur_idx);
+void       view_show_rect(DogView *v, int page, const DogRect *r);
 
 int        view_page(DogView *v);         /* la página que se está leyendo */
 void       view_go_page(DogView *v, int page);     /* arriba de esa página */
@@ -132,6 +166,7 @@ typedef struct {
     GtkWidget      *empty;          /* lo que se ve sin documento */
     GtkWidget      *paned;
     DogSidebar     *side;           /* panel lateral (sidebar.c) */
+    DogFind        *find;           /* barra de búsqueda (search.c) */
     GtkUIManager   *ui;
     GtkActionGroup *ag;
     GSList         *compact_only;   /* botones que van solo en la barra compacta */
@@ -174,6 +209,16 @@ void     marks_update_ui(DogWindow *w);
 
 void shortcuts_show(DogWindow *w);
 void dog_page_menu(DogWindow *w, GdkEventButton *ev, int page, double y, int mark);
+
+/* ---- buscar (search.c) e imprimir (print.c) -------------------------- */
+
+GtkWidget *find_bar_new(DogWindow *w);
+void       find_show(DogWindow *w);
+void       find_hide(DogWindow *w);
+void       find_step(DogWindow *w, int dir);   /* +1 siguiente, -1 anterior */
+void       find_doc_changed(DogWindow *w);
+void       find_free(DogWindow *w);
+void       print_doc(DogWindow *w);
 
 /* ---- panel lateral (sidebar.c) --------------------------------------- */
 

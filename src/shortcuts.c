@@ -103,11 +103,21 @@ fill(GtkTreeStore *st, DogWindow *w)
     row(st, &sec, _("Start / end of the document"), _("Home / End"));
     row(st, &sec, _("Zoom in / out"), _("+ / -, Ctrl+wheel"));
     row(st, &sec, _("Scroll sideways"), _("Shift+wheel"));
-    row(st, &sec, _("Drag the page"), _("Left or middle button"));
+    row(st, &sec, _("Drag the page"), _("Middle button (left, on scanned pages)"));
     row(st, &sec, _("Back / forward (mouse)"), _("Buttons 8 and 9"));
     row(st, &sec, _("Go to the page you type"), _("Enter (in the page box)"));
     row(st, &sec, _("Add a bookmark where you click"), _("Right click"));
     row(st, &sec, _("See a bookmark's text"), _("Mouse over its red ribbon"));
+
+    sec = section(st, _("Selecting text"));
+    row(st, &sec, _("Select"), _("Drag with the left button"));
+    row(st, &sec, _("A word / a line"), _("Double / triple click"));
+    row(st, &sec, _("Extend the selection"), _("Shift+click"));
+    row(st, &sec, _("Remove the selection"), _("Esc"));
+
+    sec = section(st, _("In the search bar"));
+    row(st, &sec, _("Next / previous match"), _("Enter / Shift+Enter"));
+    row(st, &sec, _("Close the search"), _("Esc"));
 
     sec = section(st, _("In the side panel"));
     row(st, &sec, _("Go to the chapter, page or bookmark"), _("Click, arrows"));

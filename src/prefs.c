@@ -8,7 +8,8 @@
 
 #define HISTORY_MAX 300   /* documentos que se recuerdan */
 
-DogPrefs prefs = { 900, 700, FALSE, FIT_WIDTH, 1.0, NULL, FALSE, 200, 1 };
+/* por defecto: la página entera (ajustar al alto) y el panel lateral abierto */
+DogPrefs prefs = { 1000, 720, FALSE, FIT_PAGE, 1.0, NULL, TRUE, 200, 1 };
 
 static char *
 conf_path(const char *name)
@@ -59,7 +60,8 @@ prefs_load(void)
             prefs.zoom = z;
         g_clear_error(&e);
         prefs.last_dir = g_key_file_get_string(kf, "archivos", "ultima_carpeta", NULL);
-        prefs.sidebar = g_key_file_get_boolean(kf, "panel", "visible", NULL);
+        if (g_key_file_has_key(kf, "panel", "visible", NULL))
+            prefs.sidebar = g_key_file_get_boolean(kf, "panel", "visible", NULL);
         n = g_key_file_get_integer(kf, "panel", "ancho", &e);
         if (!e)
             prefs.sidebar_width = CLAMP(n, 120, 600);

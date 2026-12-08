@@ -63,6 +63,13 @@ main(int argc, char **argv)
 
     prefs_load();
     icons_init();
+    {   /* la vista previa de Imprimir, en DogReader mismo (no en evince) */
+        char *exe = g_file_read_link("/proc/self/exe", NULL);
+        char *cmd = g_strdup_printf("'%s' %%f", exe ? exe : DOG_APP);
+        g_object_set(gtk_settings_get_default(), "gtk-print-preview-command", cmd, NULL);
+        g_free(cmd);
+        g_free(exe);
+    }
 
     for (i = 1; i < argc; i++) {
         GFile *f = g_file_new_for_commandline_arg(argv[i]);
