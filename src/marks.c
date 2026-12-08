@@ -407,6 +407,7 @@ marks_update_ui(DogWindow *w)
     }
     if (w->marks_win)
         fill_store(w);
+    sidebar_marks_changed(w);
 }
 
 /* ---- Administrar marcadores ------------------------------------------ */

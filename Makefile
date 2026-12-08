@@ -29,7 +29,7 @@ ALL_CFLAGS = $(CFLAGS) -std=gnu99 -Wall -Wextra -Wno-unused-parameter \
 ALL_LIBS = $(shell pkg-config --libs $(PKGS)) -lm $(LDLIBS)
 
 SRC = src/main.c src/tbstyle.c src/window.c src/view.c src/render.c src/doc.c src/prefs.c \
-      src/icons.c src/shortcuts.c src/marks.c
+      src/icons.c src/shortcuts.c src/marks.c src/sidebar.c
 OBJ = $(SRC:.c=.o)
 HDR = src/dogreader.h src/tbstyle.h src/icons.h
 

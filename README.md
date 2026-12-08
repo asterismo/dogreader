@@ -41,9 +41,10 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapa 1 de 6, más los marcadores.** Abrir, mostrar,
-scroll fluido, zoom, ajustar al ancho o al alto, doble página y marcadores
-con texto. El panel lateral, buscar,
+**Versión 0.1.0: etapa 1 de 6, los marcadores y la mitad de la etapa
+2.** Abrir, mostrar, scroll fluido, zoom, ajustar al ancho o al alto,
+doble página, marcadores con texto y el panel lateral (índice, miniaturas
+y marcadores). Falta de la etapa 2 buscar y copiar texto. El panel lateral, buscar,
 copiar texto, imprimir, los formularios y los comentarios vienen en las
 etapas siguientes (ver [Plan](#plan)).
 
@@ -93,6 +94,22 @@ etapas siguientes (ver [Plan](#plan)).
   por ejemplo) llevan a su página; los de internet se abren en el
   navegador. **Atrás** y **Adelante** (*Alt+←*, *Alt+→* y los botones
   laterales del mouse) vuelven a donde estabas antes de un salto.
+- **Panel lateral izquierdo** (*F9*, o el botón *Panel*), con tres
+  pestañas:
+  - **Índice** (*Ctrl+Alt+1*): los capítulos y secciones del PDF, con su
+    página; un clic lleva ahí. Se arma la primera vez que se mira.
+  - **Miniaturas** (*Ctrl+Alt+2*): las páginas en chiquito, con su número;
+    la de la página que se lee queda marcada y acompaña al scroll. Las
+    dibuja el mismo hilo que las páginas, después de ellas, y solo las que
+    se ven en el panel: un libro de 1000 páginas no llena la memoria.
+  - **Marcadores** (*Ctrl+Alt+3*): un clic va al marcador; *F2* le cambia
+    el texto y *Supr* lo quita.
+  - *Ctrl+F6* lleva el teclado al panel y de vuelta a las páginas. El
+    ancho del panel, si estaba abierto y la pestaña se recuerdan.
+- **Barra de estado**: el nombre del archivo (con la ruta completa en el
+  globito), el formato y el tamaño (*PDF 1.4 · 15,0 MB*), la hoja de la
+  página que se lee (*A4, 210 × 297 mm*, *Carta*, *Oficio*, o apaisada),
+  la página (con su rótulo, si tiene: *Página 12 (x) de 300*) y el zoom.
 - **Marcadores con texto**, para volver a una parte del documento
   («Segunda ley de Newton», «Ejercicio 4: revisar unidades»):
   - *Ctrl+D* (o el botón *Marcador*) agrega uno donde empieza lo que se
@@ -132,6 +149,8 @@ etapas siguientes (ver [Plan](#plan)).
 - **Archivos de más de 2 GB** también en 32 bits (`-D_FILE_OFFSET_BITS=64`).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
+
+<p align="center"><img src="data/screenshots/panel.png" alt="El panel lateral con el índice" width="640"></p>
 
 <p align="center"><img src="data/screenshots/marcadores.png" alt="El menú Marcadores y la cinta de un marcador en la página" width="640"></p>
 
@@ -259,6 +278,8 @@ y los `.po`.
 | `Ctrl+G` | Ir a la página… | `Alt+←` / `Alt+→` | Atrás / adelante |
 | `RePág` / `AvPág`, `Espacio` | Una pantalla arriba / abajo | `Inicio` / `Fin` | Principio / final |
 | `←` / `→` | Página anterior / siguiente (si entra a lo ancho) | `Mayús+rueda` | De costado |
+| `F9` | Panel lateral | `Ctrl+Alt+1` / `2` / `3` | Índice / miniaturas / marcadores |
+| `Ctrl+F6` | Ir al panel lateral y volver | | |
 | `Ctrl+D`, clic derecho | Agregar un marcador | `Ctrl+B` | Administrar marcadores |
 | `Alt+↓` / `Alt+↑` | Marcador siguiente / anterior | `Ctrl+S` | Guardar los marcadores |
 | `Ctrl+Alt+H` | Barra de herramientas compacta | `F1` | Atajos de teclado |
@@ -276,8 +297,8 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
 1. ~~Ventana, abrir, mostrar, scroll fluido (hilo aparte, caché de lo
    visible y las vecinas, primero en baja resolución), zoom, ajustar al
    ancho y al alto, doble página~~ ✔
-2. Panel lateral izquierdo con el índice (capítulos), las páginas en
-   miniatura y los marcadores; buscar texto; seleccionar y copiar texto
+2. ~~Panel lateral izquierdo con el índice (capítulos), las páginas en
+   miniatura y los marcadores~~ ✔; buscar texto; seleccionar y copiar texto
 3. Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)
 4. Completar formularios PDF y guardarlos
 5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
@@ -303,6 +324,8 @@ src/view.c      la vista: disposición de las páginas, scroll, zoom, ajustes,
 src/render.c    el hilo que dibuja las páginas: cola con prioridades,
                 descarte de lo que ya no se ve
 src/doc.c       el documento abierto (poppler), compartido con el hilo
+src/sidebar.c   panel lateral: índice, miniaturas (por el hilo de dibujo,
+                solo las visibles) y marcadores
 src/marks.c     marcadores: agregar, cambiar, quitar, el menú, Administrar
                 marcadores y guardarlos en marcadores.ini (con la huella)
 src/icons.c     íconos propios dibujados con cairo (ajustes, doble página,
