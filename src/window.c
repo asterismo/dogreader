@@ -206,6 +206,7 @@ set_doc(DogWindow *w, DogDoc *doc)
     view_set_doc(w->view, doc);
     sidebar_set_doc(w);
     find_doc_changed(w);
+    annots_clear_undo(w);
     set_doc_info(w);
     set_title(w);
     watch_file(w);
@@ -430,6 +431,28 @@ static void a_back(GtkAction *a, DogWindow *w)     { view_history(w->view, -1); 
 static void a_forward(GtkAction *a, DogWindow *w)  { view_history(w->view, 1); }
 static void a_shortcuts(GtkAction *a, DogWindow *w) { shortcuts_show(w); }
 static void a_print(GtkAction *a, DogWindow *w)     { print_doc(w); }
+static void a_undo_annot(GtkAction *a, DogWindow *w) { annots_undo(w); }
+
+static void
+a_tool(GtkRadioAction *a, GtkRadioAction *cur, DogWindow *w)
+{
+    DogTool t = gtk_radio_action_get_current_value(cur);
+
+    view_set_tool(w->view, t);
+    if (t != TOOL_NONE && !gtk_widget_get_visible(w->annotbar))
+        gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "AnnotBar")), TRUE);
+    annots_sync_colors(w);
+}
+
+static void
+a_annotbar(GtkToggleAction *a, DogWindow *w)
+{
+    gboolean on = gtk_toggle_action_get_active(a);
+
+    gtk_widget_set_visible(w->annotbar, on);
+    if (!on)   /* sin la barra, se vuelve a leer y seleccionar */
+        gtk_radio_action_set_current_value(GTK_RADIO_ACTION(act(w, "ToolNone")), TOOL_NONE);
+}
 static void a_find(GtkAction *a, DogWindow *w)      { find_show(w); }
 static void a_find_next(GtkAction *a, DogWindow *w) { find_step(w, 1); }
 static void a_find_prev(GtkAction *a, DogWindow *w) { find_step(w, -1); }
@@ -644,7 +667,9 @@ static const GtkActionEntry entries[] = {
     { "ViewMenu", NULL, N_("_View"), NULL, NULL, NULL },
     { "GoMenu",   NULL, N_("_Go"), NULL, NULL, NULL },
     { "MarksMenu", NULL, N_("_Bookmarks"), NULL, NULL, NULL },
+    { "CorrectMenu", NULL, N_("_Correct"), NULL, NULL, NULL },
     { "HelpMenu", NULL, N_("_Help"), NULL, NULL, NULL },
+    { "UndoAnnot", GTK_STOCK_UNDO, N_("_Undo the Last Comment"), "<control>Z", N_("Remove the last comment you made"), G_CALLBACK(a_undo_annot) },
 
     { "Open",     GTK_STOCK_OPEN,    N_("_Open…"),   "<control>O", N_("Open a PDF (each one in its own window)"), G_CALLBACK(a_open) },
     { "Reload",   GTK_STOCK_REFRESH, N_("_Reload"),  "F5", N_("Read the file again"), G_CALLBACK(a_reload) },
@@ -687,6 +712,7 @@ static const GtkActionEntry entries[] = {
 };
 
 static const GtkToggleActionEntry toggles[] = {
+    { "AnnotBar", DOG_STOCK_CORRECT, N_("_Correcting Tools"), "<control>K", N_("Note, highlight, underline, strike out, rectangle and circle, saved in the PDF"), G_CALLBACK(a_annotbar), FALSE },
     { "Sidebar", GTK_STOCK_INDEX, N_("Side _Panel"), "F9", N_("Contents, thumbnails and bookmarks on the left"), G_CALLBACK(a_sidebar), FALSE },
     { "FitWidth", DOG_STOCK_FIT_WIDTH, N_("Fit _Width"), "<control>2", N_("The page as wide as the window"), G_CALLBACK(a_fit_width), FALSE },
     { "FitPage",  DOG_STOCK_FIT_PAGE,  N_("Fit _Page"),  "<control>1", N_("The whole page in the window, top to bottom"), G_CALLBACK(a_fit_page), FALSE },
@@ -695,10 +721,20 @@ static const GtkToggleActionEntry toggles[] = {
     { "ToolbarCompact", NULL, N_("_Compact Toolbar"), TBSTYLE_ACCEL, N_("Only small icons in the toolbar, without the names"), NULL, FALSE },
 };
 
+static const GtkRadioActionEntry tools[] = {
+    { "ToolNone",      DOG_STOCK_POINTER,   N_("_Read and Select"), "<control><alt>P", N_("Back to reading and selecting text (Esc)"), TOOL_NONE },
+    { "ToolNote",      DOG_STOCK_NOTE,      N_("_Note"), "<control><alt>N", N_("A note with a text where you click"), TOOL_NOTE },
+    { "ToolHighlight", DOG_STOCK_HIGHLIGHT, N_("_Highlight"), "<control><alt>M", N_("Highlight text (or, on a scanned page, a box)"), TOOL_HIGHLIGHT },
+    { "ToolUnderline", DOG_STOCK_UNDERLINE, N_("_Underline"), "<control><alt>U", N_("Underline text"), TOOL_UNDERLINE },
+    { "ToolStrike",    DOG_STOCK_STRIKE,    N_("_Strike Out"), "<control><alt>S", N_("Strike out text"), TOOL_STRIKE },
+    { "ToolRect",      DOG_STOCK_RECT,      N_("_Rectangle"), "<control><alt>R", N_("A rectangle around something"), TOOL_RECT },
+    { "ToolCircle",    DOG_STOCK_CIRCLE,    N_("C_ircle"), "<control><alt>C", N_("A circle around something"), TOOL_CIRCLE },
+};
+
 /* los que van solo en la barra compacta (en la normal, solo los de un
  * clic que más se usan) */
 static const char *compact_only[] = {
-    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Dual", "Fullscreen", "ManageMarks", NULL
+    "Reload", "FirstPage", "LastPage", "Back", "Forward", "ZoomReal", "Dual", "Fullscreen", "AddMark", "ManageMarks", NULL
 };
 
 static const char *ui_xml =
@@ -733,6 +769,12 @@ static const char *ui_xml =
 "   <separator/><menuitem action='PrevMark'/><menuitem action='NextMark'/>"
 "   <separator/><placeholder name='MarksHere'/>"
 "  </menu>"
+"  <menu action='CorrectMenu'>"
+"   <menuitem action='AnnotBar'/><separator/>"
+"   <menuitem action='ToolNone'/><menuitem action='ToolNote'/><menuitem action='ToolHighlight'/>"
+"   <menuitem action='ToolUnderline'/><menuitem action='ToolStrike'/><menuitem action='ToolRect'/>"
+"   <menuitem action='ToolCircle'/><separator/><menuitem action='UndoAnnot'/>"
+"  </menu>"
 "  <menu action='HelpMenu'><menuitem action='Shortcuts'/><menuitem action='About'/></menu>"
 " </menubar>"
 " <toolbar name='Toolbar'>"
@@ -748,6 +790,13 @@ static const char *ui_xml =
 "  <toolitem action='FitWidth'/><toolitem action='FitPage'/><toolitem action='Dual'/>"
 "  <toolitem action='Fullscreen'/>"
 "  <separator/><toolitem action='Find'/><toolitem action='AddMark'/><toolitem action='ManageMarks'/>"
+"  <toolitem action='AnnotBar'/>"
+" </toolbar>"
+" <toolbar name='AnnotBar'>"
+"  <toolitem action='ToolNone'/><separator/>"
+"  <toolitem action='ToolNote'/><toolitem action='ToolHighlight'/><toolitem action='ToolUnderline'/>"
+"  <toolitem action='ToolStrike'/><toolitem action='ToolRect'/><toolitem action='ToolCircle'/>"
+"  <separator/><placeholder name='Colors'/><separator/><toolitem action='UndoAnnot'/>"
 " </toolbar>"
 "</ui>";
 
@@ -884,6 +933,10 @@ on_key_press(GtkWidget *win, GdkEventKey *ev, DogWindow *w)
         return TRUE;
     if (ev->keyval == GDK_Escape && w->fullscreen) {
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Fullscreen")), FALSE);
+        return TRUE;
+    }
+    if (ev->keyval == GDK_Escape && view_tool(w->view) != TOOL_NONE) {
+        gtk_radio_action_set_current_value(GTK_RADIO_ACTION(act(w, "ToolNone")), TOOL_NONE);
         return TRUE;
     }
     if (ev->keyval == GDK_Escape && focus == view_area(w->view) && view_has_selection(w->view)) {
@@ -1026,10 +1079,32 @@ on_delete(GtkWidget *win, GdkEvent *ev, DogWindow *w)
 /* ---- clic derecho en la página --------------------------------------- */
 
 typedef struct {
-    DogWindow *w;
-    int        page, mark;
-    double     y;
+    DogWindow    *w;
+    int           page, mark, annot_page;
+    double        y;
+    PopplerAnnot *annot;
 } MenuCtx;
+
+static void
+free_ctx(gpointer p)
+{
+    MenuCtx *c = p;
+    if (c->annot)
+        g_object_unref(c->annot);
+    g_free(c);
+}
+
+static void
+m_open_annot(GtkMenuItem *mi, MenuCtx *c)
+{
+    annots_open(c->annot_page, c->annot, c->w);
+}
+
+static void
+m_remove_annot(GtkMenuItem *mi, MenuCtx *c)
+{
+    annots_remove(c->w, c->annot_page, c->annot);
+}
 
 static void
 m_add(GtkMenuItem *mi, MenuCtx *c)
@@ -1080,13 +1155,24 @@ void
 dog_page_menu(DogWindow *w, GdkEventButton *ev, int page, double y, int mark)
 {
     GtkWidget *menu = gtk_menu_new();
-    MenuCtx   *c = g_new(MenuCtx, 1);
+    MenuCtx   *c = g_new0(MenuCtx, 1);
 
     c->w = w;
     c->page = page;
     c->y = y;
     c->mark = mark;
-    g_object_set_data_full(G_OBJECT(menu), "ctx", c, g_free);
+    g_object_set_data_full(G_OBJECT(menu), "ctx", c, free_ctx);
+    {   /* sobre un comentario: abrirlo o quitarlo */
+        int           apage;
+        PopplerAnnot *an = view_annot_at(w->view, ev->x, ev->y, &apage);
+        if (an) {
+            c->annot = g_object_ref(an);
+            c->annot_page = apage;
+            menu_item(menu, GTK_STOCK_EDIT, _("_Open the Comment…"), NULL, G_CALLBACK(m_open_annot), c);
+            menu_item(menu, GTK_STOCK_DELETE, _("Re_move the Comment"), NULL, G_CALLBACK(m_remove_annot), c);
+            gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
+        }
+    }
     if (mark >= 0) {
         menu_item(menu, GTK_STOCK_EDIT, _("_Edit Bookmark…"), NULL, G_CALLBACK(m_edit), c);
         menu_item(menu, GTK_STOCK_REMOVE, _("_Remove Bookmark"), NULL, G_CALLBACK(m_remove), c);
@@ -1117,6 +1203,9 @@ on_destroy(GtkWidget *win, DogWindow *w)
         g_object_unref(w->monitor);
     }
     marks_free(w);
+    annots_clear_undo(w);
+    if (w->undo)
+        g_array_free(w->undo, TRUE);
     find_free(w);
     sidebar_free(w);
     view_free(w->view);
@@ -1151,6 +1240,7 @@ dog_window_new(void)
     gtk_action_group_set_translation_domain(w->ag, GETTEXT_PACKAGE);
     gtk_action_group_add_actions(w->ag, entries, G_N_ELEMENTS(entries), w);
     gtk_action_group_add_toggle_actions(w->ag, toggles, G_N_ELEMENTS(toggles), w);
+    gtk_action_group_add_radio_actions(w->ag, tools, G_N_ELEMENTS(tools), TOOL_NONE, G_CALLBACK(a_tool), w);
     /* en la barra normal el nombre va abajo del ícono: corto */
     g_object_set(act(w, "PrevPage"), "short-label", _("Previous"), NULL);
     g_object_set(act(w, "NextPage"), "short-label", _("Next"), NULL);
@@ -1167,6 +1257,10 @@ dog_window_new(void)
     g_object_set(act(w, "Sidebar"), "short-label", _("Panel"), NULL);
     g_object_set(act(w, "Print"), "short-label", _("Print"), NULL);
     g_object_set(act(w, "Find"), "short-label", _("Find"), NULL);
+    g_object_set(act(w, "AnnotBar"), "short-label", _("Correct"), NULL);
+    g_object_set(act(w, "ToolNone"), "short-label", _("Read"), NULL);
+    g_object_set(act(w, "ToolStrike"), "short-label", _("Strike"), NULL);
+    g_object_set(act(w, "UndoAnnot"), "short-label", _("Undo"), NULL);
     g_object_set(act(w, "ManageMarks"), "short-label", _("Bookmarks"), NULL);
 
     w->ui = gtk_ui_manager_new();
@@ -1193,6 +1287,15 @@ dog_window_new(void)
         g_free(path);
     }
     tbstyle_add(w->toolbar);   /* normal o compacta (Ctrl+Alt+H) */
+    /* la barra de Corregir, abajo de la otra (Ctrl+K) */
+    w->annotbar = gtk_ui_manager_get_widget(w->ui, "/AnnotBar");
+    {
+        GtkWidget *phw = gtk_ui_manager_get_widget(w->ui, "/AnnotBar/UndoAnnot");
+        int        at = gtk_toolbar_get_item_index(GTK_TOOLBAR(w->annotbar), GTK_TOOL_ITEM(phw));
+        gtk_toolbar_insert(GTK_TOOLBAR(w->annotbar), annots_colors_item(w), at - 1);
+    }
+    tbstyle_add(w->annotbar);
+    gtk_widget_set_no_show_all(w->annotbar, FALSE);
     tbstyle_watch(act(w, "ToolbarCompact"));
     g_signal_connect(act(w, "ToolbarCompact"), "toggled", G_CALLBACK(on_compact_toggled), w);
 
@@ -1200,6 +1303,7 @@ dog_window_new(void)
     view_set_changed_cb(w->view, G_CALLBACK(on_view_changed), w);
     view_set_menu_cb(w->view, on_page_menu, w);
     view_set_form_cb(w->view, forms_activate, w);
+    view_set_annot_cb(w->view, annots_create, annots_open, w);
     marks_init(w);
     gtk_drag_dest_set(view_area(w->view), GTK_DEST_DEFAULT_ALL, drop, 1, GDK_ACTION_COPY);
     g_signal_connect(view_area(w->view), "drag-data-received", G_CALLBACK(on_drop), w);
@@ -1234,6 +1338,7 @@ dog_window_new(void)
     w->vbox = gtk_vbox_new(FALSE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), w->menubar, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(w->vbox), w->toolbar, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(w->vbox), w->annotbar, FALSE, FALSE, 0);
     /* panel lateral | páginas */
     w->paned = gtk_hpaned_new();
     gtk_paned_pack1(GTK_PANED(w->paned), sidebar_new(w), FALSE, FALSE);
@@ -1245,7 +1350,10 @@ dog_window_new(void)
     gtk_box_pack_start(GTK_BOX(w->vbox), frame, FALSE, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(w->win), w->vbox);
     gtk_widget_show_all(w->vbox);
+    gtk_widget_hide(w->annotbar);
     sync_compact(w);
+    annots_sync_colors(w);
+    gtk_action_set_sensitive(act(w, "UndoAnnot"), FALSE);
     sidebar_show_tab(w, prefs.sidebar_tab);
     gtk_widget_set_visible(gtk_paned_get_child1(GTK_PANED(w->paned)), prefs.sidebar);
     gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act(w, "Sidebar")), prefs.sidebar);

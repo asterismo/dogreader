@@ -42,11 +42,11 @@ igual.
 
 ## Estado
 
-**Versión 0.1.0: etapas 1 a 4 de 6, más los marcadores.** Abrir,
+**Versión 0.1.0: etapas 1 a 5 de 6, más los marcadores.** Abrir,
 mostrar, scroll fluido, zoom, ajustar al ancho o al alto, doble página,
 panel lateral (índice, miniaturas y marcadores), buscar, seleccionar y
-copiar texto, imprimir y completar formularios. Faltan los comentarios y
-otros formatos (DjVu…). El panel lateral, buscar,
+copiar texto, imprimir, completar formularios y corregir con comentarios.
+Faltan el pulido final y otros formatos (DjVu…). El panel lateral, buscar,
 copiar texto, imprimir, los formularios y los comentarios vienen en las
 etapas siguientes (ver [Plan](#plan)).
 
@@ -133,6 +133,33 @@ etapas siguientes (ver [Plan](#plan)).
   - El papel propuesto es el del documento (A4, Carta…), y lo elegido en
     la impresora se recuerda mientras el programa está abierto. La vista
     previa se abre en DogReader.
+- **Corregir con comentarios**, guardados en el mismo PDF (se ven y se
+  imprimen en cualquier lector de PDF). Pensado para corregir escritos
+  escaneados y exámenes:
+  - *Corregir* (*Ctrl+K*, o el botón de la barra) muestra la barra de
+    herramientas: **Nota**, **Resaltar**, **Subrayar**, **Tachar**,
+    **Rectángulo** y **Círculo**, el color, y **Deshacer** (*Ctrl+Z*).
+    Cada una tiene su atajo (*Ctrl+Alt+N*, *M*, *U*, *S*, *R*, *C*) y
+    *Esc* vuelve a leer y seleccionar.
+  - **Resaltar, subrayar y tachar** se hacen arrastrando sobre el texto,
+    como al seleccionar, aunque sean varios renglones o páginas. En una
+    página escaneada (sin texto) se arrastra un recuadro.
+  - **Rectángulo** y **círculo**: arrastrando, para encerrar un error o
+    una respuesta.
+  - **Nota**: un clic donde va y se escribe el texto. Un clic en una nota
+    la abre para leerla o cambiarla; los demás comentarios, con doble clic
+    (o el clic derecho: *Abrir el comentario*, *Quitar el comentario*). Al
+    pasar el mouse se ve su texto.
+  - **Colores**: rojo, amarillo, verde, azul, naranja y negro. Cada
+    herramienta recuerda el suyo (por defecto, resaltado amarillo y lo
+    demás en rojo, como una birome de corregir).
+  - Cada comentario lleva tu nombre como autor (el del usuario del
+    sistema).
+  - Se guardan con *Ctrl+S*, junto con los formularios, o en una copia
+    (*Ctrl+Mayús+S*), así el original del alumno queda como estaba.
+  - El **trazo a mano alzada** no está: poppler-glib no tiene cómo crearlo
+    (ni en la 21.12 de Slackware ni en las más nuevas). Los que ya traiga
+    el PDF se ven igual.
 - **Completar formularios PDF** y guardarlos en el mismo PDF:
   - Los campos que se pueden completar se ven con un tono celeste; el
     puntero cambia encima.
@@ -172,7 +199,7 @@ etapas siguientes (ver [Plan](#plan)).
   la página (con su rótulo, si tiene: *Página 12 (x) de 300*) y el zoom.
 - **Marcadores con texto**, para volver a una parte del documento
   («Segunda ley de Newton», «Ejercicio 4: revisar unidades»):
-  - *Ctrl+D* (o el botón *Marcador*) agrega uno donde empieza lo que se
+  - *Ctrl+D* (o el botón *Marcador* de la barra compacta) agrega uno donde empieza lo que se
     ve, y el **clic derecho** sobre la página, justo a esa altura. Se
     escribe el texto y listo.
   - Cada marcador es una **cinta roja** en el margen de la página; con el
@@ -209,6 +236,8 @@ etapas siguientes (ver [Plan](#plan)).
 - **Archivos de más de 2 GB** también en 32 bits (`-D_FILE_OFFSET_BITS=64`).
 - Recuerda el tamaño de la ventana, el ajuste, la doble página y la última
   carpeta en `~/.config/dogreader/dogreader.conf`.
+
+<p align="center"><img src="data/screenshots/corregir.png" alt="Corregir: resaltado, subrayado, tachado, rectángulo y círculo" width="640"></p>
 
 <p align="center"><img src="data/screenshots/formulario.png" alt="Un formulario completado" width="640"></p>
 
@@ -352,7 +381,9 @@ y los `.po`.
 | `Ctrl+F6` | Ir al panel lateral y volver | | |
 | `Ctrl+D`, clic derecho | Agregar un marcador | `Ctrl+B` | Administrar marcadores |
 | `Alt+↓` / `Alt+↑` | Marcador siguiente / anterior | `Ctrl+S` | Guardar (formulario y marcadores) |
-| `Ctrl+Mayús+S` | Guardar una copia | | |
+| `Ctrl+Mayús+S` | Guardar una copia | `Ctrl+K` | Herramientas para corregir |
+| `Ctrl+Alt+N` / `M` / `U` / `S` | Nota / resaltar / subrayar / tachar | `Ctrl+Alt+R` / `C` | Rectángulo / círculo |
+| `Ctrl+Z` | Deshacer el último comentario | `Esc` | Volver a leer y seleccionar |
 | `Ctrl+Alt+H` | Barra de herramientas compacta | `F1` | Atajos de teclado |
 
 ## Uso
@@ -372,9 +403,9 @@ dogreader juan.pdf maria.pdf      # una ventana para cada uno
    miniatura y los marcadores; buscar texto; seleccionar y copiar texto~~ ✔
 3. ~~Imprimir (`GtkPrintOperation` con `poppler_page_render_for_printing`)~~ ✔
 4. ~~Completar formularios PDF y guardarlos~~ ✔
-5. Comentarios: ver los que tiene el PDF y agregar los propios (nota,
+5. ~~Comentarios: ver los que tiene el PDF y agregar los propios (nota,
    resaltado, subrayado, tachado, rectángulo y círculo), guardados en el
-   mismo PDF, para corregir escritos escaneados y exámenes
+   mismo PDF, para corregir escritos escaneados y exámenes~~ ✔
 6. Pulido, atajos de teclado (*F1*) y README
 
 Fuera de plan, ya hechos: ~~marcadores con texto, guardados en DogReader~~ ✔
@@ -402,6 +433,7 @@ src/doc.c       el documento abierto (poppler), compartido con el hilo
 src/text.c      el texto de las páginas: seleccionar, palabra, renglón, copiar
 src/search.c    buscar: la barra de abajo y la búsqueda de a una página
 src/print.c     imprimir con el diálogo de GTK
+src/annots.c    corregir: crear, abrir, quitar y deshacer comentarios; colores
 src/forms.c     completar formularios (casillas, opciones, texto, listas) y
                 guardar el PDF (a un archivo nuevo y rename)
 src/sidebar.c   panel lateral: índice, miniaturas (por el hilo de dibujo,
@@ -409,7 +441,7 @@ src/sidebar.c   panel lateral: índice, miniaturas (por el hilo de dibujo,
 src/marks.c     marcadores: agregar, cambiar, quitar, el menú, Administrar
                 marcadores y guardarlos en marcadores.ini (con la huella)
 src/icons.c     íconos propios dibujados con cairo (ajustes, doble página,
-                marcador)
+                marcador, herramientas para corregir)
 src/shortcuts.c Ayuda → Atajos de teclado, armada desde los menús
 src/tbstyle.c   barra de herramientas normal o compacta (igual en la familia)
 src/prefs.c     preferencias y en qué página quedó cada documento

@@ -214,3 +214,36 @@ text_paint_range(PageText *t, int a, int b, cairo_t *cr, double ox, double oy, d
     }
     cairo_fill(cr);
 }
+
+/* Los renglones de [a, b) como rectángulos (uno por renglón), para los
+ * comentarios de resaltado, subrayado y tachado */
+GArray *
+text_range_rects(PageText *t, int a, int b)
+{
+    GArray  *out = g_array_new(FALSE, FALSE, sizeof(DogRect));
+    DogRect  run = { 0, 0, 0, 0 };
+    gboolean have = FALSE;
+    int      i;
+
+    a = CLAMP(a, 0, t->n);
+    b = CLAMP(b, 0, t->n);
+    for (i = a; i < b; i++) {
+        DogRect *r = &t->rects[i];
+        if (r->x2 - r->x1 < .01 || t->text[t->offs[i]] == '\n' || is_space(t, i)) {
+            continue;
+        }
+        if (have && fabs(r->y1 - run.y1) < 2 && fabs(r->y2 - run.y2) < 4 && r->x1 >= run.x1 - 1) {
+            run.x2 = MAX(run.x2, r->x2);
+            run.y1 = MIN(run.y1, r->y1);
+            run.y2 = MAX(run.y2, r->y2);
+            continue;
+        }
+        if (have)
+            g_array_append_val(out, run);
+        run = *r;
+        have = TRUE;
+    }
+    if (have)
+        g_array_append_val(out, run);
+    return out;
+}

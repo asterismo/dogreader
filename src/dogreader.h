@@ -75,6 +75,7 @@ int        text_index_at(PageText *t, double x, double y);
 void       text_word_at(PageText *t, int i, gboolean line, int *a, int *b);
 char      *text_range(PageText *t, int a, int b);
 void       text_paint_range(PageText *t, int a, int b, cairo_t *cr, double ox, double oy, double s);
+GArray    *text_range_rects(PageText *t, int a, int b);   /* DogRect por renglón */
 
 /* ---- dibujo de las páginas en un hilo aparte (render.c) -------------- */
 
@@ -105,6 +106,11 @@ gsize render_bytes(void);                       /* para la barra de estado de de
 
 typedef enum { FIT_NONE, FIT_WIDTH, FIT_PAGE } DogFit;
 
+/* herramientas para corregir (comentarios) */
+typedef enum {
+    TOOL_NONE, TOOL_NOTE, TOOL_HIGHLIGHT, TOOL_UNDERLINE, TOOL_STRIKE, TOOL_RECT, TOOL_CIRCLE, N_TOOLS
+} DogTool;
+
 /* Un marcador: un lugar del documento con un texto («Ecuación de Newton») */
 typedef struct {
     int    page;
@@ -114,6 +120,12 @@ typedef struct {
 
 /* clic derecho en la página: mark es el marcador que está ahí, o -1 */
 typedef void (*ViewMenuFunc)(GdkEventButton *ev, int page, double y, int mark, gpointer data);
+/* se marcó algo con una herramienta: box es el rectángulo (en puntos, desde
+ * arriba) y lines, para resaltar/subrayar/tachar texto, un DogRect por
+ * renglón (o NULL) */
+typedef void (*ViewAnnotFunc)(int page, DogTool tool, const DogRect *box, GArray *lines, gpointer data);
+/* abrir un comentario que ya está (clic en una nota, doble clic en otro) */
+typedef void (*ViewAnnotOpenFunc)(int page, PopplerAnnot *annot, gpointer data);
 /* clic en un campo de formulario; r: dónde está, en la ventana de la vista */
 typedef void (*ViewFormFunc)(int page, PopplerFormField *field, const GdkRectangle *r,
                              GdkEventButton *ev, gpointer data);
@@ -145,6 +157,12 @@ void       view_show_rect(DogView *v, int page, const DogRect *r);
 void       view_set_form_cb(DogView *v, ViewFormFunc cb, gpointer data);
 void       view_page_changed(DogView *v, int page);
 void       view_forget_fields(DogView *v);
+/* comentarios */
+void       view_set_tool(DogView *v, DogTool tool);
+DogTool    view_tool(DogView *v);
+void       view_set_annot_cb(DogView *v, ViewAnnotFunc cb, ViewAnnotOpenFunc open, gpointer data);
+PopplerAnnot *view_annot_at(DogView *v, double wx, double wy, int *page);
+void       view_annots_changed(DogView *v, int page);
 
 int        view_page(DogView *v);         /* la página que se está leyendo */
 void       view_go_page(DogView *v, int page);     /* arriba de esa página */
@@ -192,6 +210,10 @@ typedef struct {
     guint           marks_merge;
     GtkWidget      *marks_win;      /* Administrar marcadores */
     gint64          saved_at;       /* cuándo se guardó (para no recargar lo propio) */
+    /* corregir (annots.c) */
+    GtkWidget      *annotbar, *colors;
+    GArray         *undo;           /* los comentarios recién hechos, para Ctrl+Z */
+    gboolean        syncing_colors;
     GtkListStore   *marks_store;
 } DogWindow;
 
@@ -234,6 +256,16 @@ void       find_doc_changed(DogWindow *w);
 void       find_free(DogWindow *w);
 void       print_doc(DogWindow *w);
 
+/* ---- comentarios (annots.c) ------------------------------------------ */
+
+void         annots_create(int page, DogTool tool, const DogRect *box, GArray *lines, gpointer data);
+void         annots_open(int page, PopplerAnnot *a, gpointer data);
+void         annots_remove(DogWindow *w, int page, PopplerAnnot *a);
+void         annots_undo(DogWindow *w);
+void         annots_clear_undo(DogWindow *w);
+void         annots_sync_colors(DogWindow *w);
+GtkToolItem *annots_colors_item(DogWindow *w);
+
 /* ---- panel lateral (sidebar.c) --------------------------------------- */
 
 GtkWidget *sidebar_new(DogWindow *w);
@@ -255,6 +287,7 @@ typedef struct {
     char    *last_dir;
     gboolean sidebar;
     int      sidebar_width, sidebar_tab;
+    char    *tool_color[N_TOOLS];   /* «#d0202e»; NULL: el de siempre */
 } DogPrefs;
 
 extern DogPrefs prefs;

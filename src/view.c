@@ -35,6 +35,8 @@ typedef struct {
     GdkRectangle     hi_rect;      /* qué parte de la página tiene hi, a hi_scale */
     GList           *links;        /* PopplerLinkMapping*, coordenadas de poppler */
     gboolean         links_done;
+    GList           *annots;       /* PopplerAnnotMapping* (comentarios) */
+    gboolean         annots_done;
     GList           *fields;       /* PopplerFormFieldMapping* (campos de formulario) */
     gboolean         fields_done;
     guint            ver;          /* sube cuando la página cambia (campos, comentarios) */
@@ -86,6 +88,15 @@ struct _DogView {
     gpointer       menu_data;
     ViewFormFunc   form_cb;
     gpointer       form_data;
+    /* comentarios */
+    DogTool        tool;
+    ViewAnnotFunc  annot_cb;
+    ViewAnnotOpenFunc annot_open;
+    gpointer       annot_data;
+    gboolean       boxing, tool_sel;
+    int            box_page;
+    double         box_x0, box_y0, box_x1, box_y1;   /* en puntos */
+    GdkCursor     *cross;
     GdkCursor     *ibeam, *cur_cursor;
 };
 
@@ -170,6 +181,8 @@ cache_free(DogView *v)
         cache_clear_page(&v->cache[i], TRUE);
         if (v->cache[i].fields)
             poppler_page_free_form_field_mapping(v->cache[i].fields);
+        if (v->cache[i].annots)
+            poppler_page_free_annot_mapping(v->cache[i].annots);
     }
     g_free(v->cache);
     v->cache = NULL;
@@ -647,6 +660,30 @@ draw_page(DogView *v, cairo_t *cr, int i, int x, int y)
     paint_fields(v, cr, i, x, y);
     paint_find(v, cr, i, x, y);
     paint_selection(v, cr, i, x, y);
+    if (v->boxing && v->box_page == i) {   /* el rectángulo o el círculo que se está marcando */
+        double s = scale_of(v);
+        double bx = x + MIN(v->box_x0, v->box_x1) * s, by = y + MIN(v->box_y0, v->box_y1) * s;
+        double bw = fabs(v->box_x1 - v->box_x0) * s, bh = fabs(v->box_y1 - v->box_y0) * s;
+        double dash[] = { 4, 3 };
+        cairo_save(cr);
+        if (v->tool == TOOL_CIRCLE && bw > 1 && bh > 1) {
+            cairo_translate(cr, bx + bw / 2, by + bh / 2);
+            cairo_scale(cr, bw / 2, bh / 2);
+            cairo_arc(cr, 0, 0, 1, 0, 2 * G_PI);
+            cairo_restore(cr);
+            cairo_save(cr);
+        } else
+            cairo_rectangle(cr, bx + .5, by + .5, bw, bh);
+        if (v->tool == TOOL_HIGHLIGHT) {
+            cairo_set_source_rgba(cr, 1, .9, 0, .35);
+            cairo_fill_preserve(cr);
+        }
+        cairo_set_source_rgba(cr, .8, .1, .15, .9);
+        cairo_set_line_width(cr, 1.5);
+        cairo_set_dash(cr, dash, 2, 0);
+        cairo_stroke(cr);
+        cairo_restore(cr);
+    }
 
     cairo_set_line_width(cr, 1);
     cairo_set_source_rgb(cr, .33, .34, .36);
@@ -706,11 +743,34 @@ mark_at(DogView *v, double wx, double wy)
     return -1;
 }
 
+static PopplerAnnotMapping *annot_map_at(DogView *v, double wx, double wy, int *page, gboolean wait);
+
 static gboolean
 on_tooltip(GtkWidget *w, int x, int y, gboolean kbd, GtkTooltip *tip, DogView *v)
 {
     int k = mark_at(v, x, y);
 
+    if (k < 0 && v->doc) {   /* el texto de un comentario, y quién lo escribió */
+        int                  page;
+        PopplerAnnotMapping *m = annot_map_at(v, x, y, &page, FALSE);
+        char                *text, *who = NULL, *tt;
+        if (!m)
+            return FALSE;
+        text = poppler_annot_get_contents(m->annot);
+        if (POPPLER_IS_ANNOT_MARKUP(m->annot))
+            who = poppler_annot_markup_get_label(POPPLER_ANNOT_MARKUP(m->annot));
+        if (!text || !*text) {   /* sin texto, no hay nada que mostrar */
+            g_free(text);
+            g_free(who);
+            return FALSE;
+        }
+        tt = who && *who ? g_strdup_printf("%s\n— %s", text ? text : "", who) : g_strdup(text);
+        gtk_tooltip_set_text(tip, tt);
+        g_free(tt);
+        g_free(text);
+        g_free(who);
+        return TRUE;
+    }
     if (k < 0)
         return FALSE;
     gtk_tooltip_set_text(tip, g_array_index(v->marks, DogMark, k).text);
@@ -957,6 +1017,63 @@ field_at(DogView *v, double wx, double wy, int *page, gboolean wait)
     return NULL;
 }
 
+/* Los comentarios de la página (como los campos) */
+static GList *
+page_annots(DogView *v, int i, gboolean wait)
+{
+    PageCache *c = &v->cache[i];
+
+    if (!c->annots_done) {
+        PopplerPage *p;
+        if (wait)
+            doc_lock(v->doc);
+        else if (!doc_trylock(v->doc))
+            return NULL;
+        p = doc_page(v->doc, i);
+        c->annots = p ? poppler_page_get_annot_mapping(p) : NULL;
+        doc_unlock(v->doc);
+        c->annots_done = TRUE;
+    }
+    return c->annots;
+}
+
+/* el comentario bajo el punto (el de arriba de todo; los vínculos y los
+ * campos de formulario, que también son anotaciones, no cuentan) */
+static PopplerAnnotMapping *
+annot_map_at(DogView *v, double wx, double wy, int *page, gboolean wait)
+{
+    double               px, py, h;
+    int                  i = point_at(v, wx, wy, &px, &py);
+    GList               *l;
+    PopplerAnnotMapping *found = NULL;
+
+    if (px < -4 || py < -4 || px > v->doc->pw[i] + 4 || py > v->doc->ph[i] + 4)
+        return NULL;
+    h = v->doc->ph[i];
+    for (l = page_annots(v, i, wait); l; l = l->next) {
+        PopplerAnnotMapping *m = l->data;
+        PopplerAnnotType     t = poppler_annot_get_annot_type(m->annot);
+        if (t == POPPLER_ANNOT_LINK || t == POPPLER_ANNOT_WIDGET || t == POPPLER_ANNOT_POPUP)
+            continue;
+        if (px >= m->area.x1 - 1 && px <= m->area.x2 + 1 && h - py >= m->area.y1 - 1 && h - py <= m->area.y2 + 1)
+            found = m;
+    }
+    if (found)
+        *page = i;
+    return found;
+}
+
+PopplerAnnot *
+view_annot_at(DogView *v, double wx, double wy, int *page)
+{
+    PopplerAnnotMapping *m;
+
+    if (!v->doc)
+        return NULL;
+    m = annot_map_at(v, wx, wy, page, TRUE);
+    return m ? m->annot : NULL;
+}
+
 /* un tono celeste suave sobre los campos que se pueden completar, para
  * que se vean (como en Evince) */
 static void
@@ -1137,6 +1254,15 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
     gtk_widget_grab_focus(w);
     if (!v->doc)
         return FALSE;
+    if (ev->button == 1 && ev->type == GDK_2BUTTON_PRESS && v->tool == TOOL_NONE && v->annot_open) {
+        int           apage;
+        PopplerAnnot *a = view_annot_at(v, ev->x, ev->y, &apage);
+        if (a) {   /* doble clic en un comentario: leerlo o cambiarlo */
+            v->dragging = v->selecting = FALSE;
+            v->annot_open(apage, a, v->annot_data);
+            return TRUE;
+        }
+    }
     if (ev->button == 1 && (ev->type == GDK_2BUTTON_PRESS || ev->type == GDK_3BUTTON_PRESS)) {
         /* doble clic: la palabra; triple: el renglón */
         if (!v->press_link && select_at(v, ev->x, ev->y, ev->type == GDK_2BUTTON_PRESS ? 2 : 3, FALSE)) {
@@ -1165,6 +1291,36 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
     }
     if (ev->button != 1 && ev->button != 2)
         return FALSE;
+    if (ev->button == 1 && v->tool != TOOL_NONE && v->annot_cb) {   /* corrigiendo */
+        double px, py;
+        int    page = point_at(v, ev->x, ev->y, &px, &py);
+        px = CLAMP(px, 0, v->doc->pw[page]);
+        py = CLAMP(py, 0, v->doc->ph[page]);
+        if (v->tool == TOOL_NOTE) {
+            DogRect r = { px, py, px, py };
+            v->annot_cb(page, TOOL_NOTE, &r, NULL, v->annot_data);
+            return TRUE;
+        }
+        v->dragging = TRUE;
+        v->dragged = FALSE;
+        v->press_link = NULL;
+        v->drag_x = ev->x_root;
+        v->drag_y = ev->y_root;
+        /* resaltar, subrayar o tachar texto: se elige como al seleccionar;
+         * en una página sin texto (o con un rectángulo o un círculo), se
+         * marca un rectángulo */
+        if ((v->tool == TOOL_HIGHLIGHT || v->tool == TOOL_UNDERLINE || v->tool == TOOL_STRIKE) &&
+            select_at(v, ev->x, ev->y, 1, FALSE)) {
+            v->selecting = TRUE;
+            v->tool_sel = TRUE;
+        } else {
+            v->boxing = TRUE;
+            v->box_page = page;
+            v->box_x0 = v->box_x1 = px;
+            v->box_y0 = v->box_y1 = py;
+        }
+        return TRUE;
+    }
     if (ev->button == 1 && v->form_cb) {   /* un campo del formulario */
         int                      fpage;
         PopplerFormFieldMapping *m = field_at(v, ev->x, ev->y, &fpage, TRUE);
@@ -1189,6 +1345,15 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
     v->drag_h = v->hadj->value;
     v->drag_v = v->vadj->value;
     v->press_link = ev->button == 1 ? link_at(v, ev->x, ev->y, &v->press_link_page) : NULL;
+    if (ev->button == 1 && !v->press_link && v->annot_open) {   /* un clic en una nota la abre */
+        int           apage;
+        PopplerAnnot *a = view_annot_at(v, ev->x, ev->y, &apage);
+        if (a && poppler_annot_get_annot_type(a) == POPPLER_ANNOT_TEXT) {
+            v->dragging = FALSE;
+            v->annot_open(apage, a, v->annot_data);
+            return TRUE;
+        }
+    }
     /* el botón izquierdo selecciona texto (con Mayús, extiende la
      * selección); en una página sin texto, mueve la hoja como el del medio */
     if (ev->button == 1 && !v->press_link) {
@@ -1212,7 +1377,52 @@ on_release(GtkWidget *w, GdkEventButton *ev, DogView *v)
     if (!v->dragging)
         return FALSE;
     v->dragging = FALSE;
-    gdk_window_set_cursor(w->window, v->over_link ? v->hand : NULL);
+    gdk_window_set_cursor(w->window, v->tool != TOOL_NONE ? v->cross : v->over_link ? v->hand : NULL);
+    if (v->boxing) {
+        DogRect r = { MIN(v->box_x0, v->box_x1), MIN(v->box_y0, v->box_y1),
+                      MAX(v->box_x0, v->box_x1), MAX(v->box_y0, v->box_y1) };
+        v->boxing = FALSE;
+        gtk_widget_queue_draw(v->area);
+        if (r.x2 - r.x1 > 3 && r.y2 - r.y1 > 3 && v->annot_cb) {
+            GArray *lines = NULL;
+            if (v->tool == TOOL_HIGHLIGHT || v->tool == TOOL_UNDERLINE || v->tool == TOOL_STRIKE) {
+                lines = g_array_new(FALSE, FALSE, sizeof(DogRect));
+                g_array_append_val(lines, r);
+            }
+            v->annot_cb(v->box_page, v->tool, &r, lines, v->annot_data);
+            if (lines)
+                g_array_free(lines, TRUE);
+        }
+        return TRUE;
+    }
+    if (v->selecting && v->tool_sel) {   /* el texto a resaltar, subrayar o tachar */
+        int pa, ia, pb, ib, p;
+        v->selecting = v->tool_sel = FALSE;
+        if (v->has_sel && v->annot_cb) {
+            sel_bounds(v, &pa, &ia, &pb, &ib);
+            for (p = pa; p <= pb && p < v->doc->n_pages; p++) {
+                PageText *t = text_get(v->tc, v->doc, p);
+                GArray   *lines = text_range_rects(t, p == pa ? ia : 0, p == pb ? ib : t->n);
+                if (lines->len) {
+                    DogRect box = g_array_index(lines, DogRect, 0);
+                    guint   k;
+                    for (k = 1; k < lines->len; k++) {
+                        DogRect *r = &g_array_index(lines, DogRect, k);
+                        box.x1 = MIN(box.x1, r->x1);
+                        box.y1 = MIN(box.y1, r->y1);
+                        box.x2 = MAX(box.x2, r->x2);
+                        box.y2 = MAX(box.y2, r->y2);
+                    }
+                    v->annot_cb(p, v->tool, &box, lines, v->annot_data);
+                }
+                g_array_free(lines, TRUE);
+            }
+        }
+        v->has_sel = FALSE;
+        gtk_widget_queue_draw(v->area);
+        notify(v);
+        return TRUE;
+    }
     if (v->selecting) {
         v->selecting = FALSE;
         if (v->has_sel) {
@@ -1239,6 +1449,24 @@ on_motion(GtkWidget *w, GdkEventMotion *ev, DogView *v)
 
     if (!v->doc)
         return FALSE;
+    if (v->dragging && v->boxing) {
+        double px, py;
+        int    page = point_at(v, ev->x, ev->y, &px, &py);
+        double s = scale_of(v);
+        /* en la página donde empezó, aunque el mouse se vaya de ella */
+        px = (ev->x + v->hadj->value - xoff(v) - v->pos[v->box_page].x) / s;
+        py = (ev->y + v->vadj->value - v->pos[v->box_page].y) / s;
+        (void)page;
+        v->box_x1 = CLAMP(px, 0, v->doc->pw[v->box_page]);
+        v->box_y1 = CLAMP(py, 0, v->doc->ph[v->box_page]);
+        gtk_widget_queue_draw(v->area);
+        if (ev->y < 0)
+            scroll_by(v, 0, ev->y);
+        else if (ev->y > area_h(v))
+            scroll_by(v, 0, ev->y - area_h(v));
+        gdk_event_request_motions(ev);
+        return TRUE;
+    }
     if (v->dragging && v->selecting) {
         double px, py;
         int    page = point_at(v, ev->x, ev->y, &px, &py);
@@ -1275,7 +1503,10 @@ on_motion(GtkWidget *w, GdkEventMotion *ev, DogView *v)
         PopplerFormFieldMapping *m = field_at(v, ev->x, ev->y, &page, FALSE);
         GdkCursor               *cur = NULL;
         link = FALSE;
-        if (m && !poppler_form_field_is_read_only(m->field)) {
+        if (v->tool != TOOL_NONE) {
+            cur = v->cross;
+            link = TRUE;
+        } else if (m && !poppler_form_field_is_read_only(m->field)) {
             PopplerFormFieldType t = poppler_form_field_get_field_type(m->field);
             cur = t == POPPLER_FORM_FIELD_TEXT ? v->ibeam : v->hand;
             link = TRUE;
@@ -1403,6 +1634,7 @@ view_new(void)
     v->tc = text_cache_new();
     v->hand = gdk_cursor_new(GDK_HAND2);
     v->ibeam = gdk_cursor_new(GDK_XTERM);
+    v->cross = gdk_cursor_new(GDK_CROSSHAIR);
     v->grab = gdk_cursor_new(GDK_FLEUR);
 
     v->hadj = GTK_ADJUSTMENT(gtk_adjustment_new(0, 0, 1, 40, 100, 1));
@@ -1466,6 +1698,7 @@ view_free(DogView *v)
     g_array_free(v->fwd, TRUE);
     gdk_cursor_unref(v->hand);
     gdk_cursor_unref(v->ibeam);
+    gdk_cursor_unref(v->cross);
     gdk_cursor_unref(v->grab);
     if (v->logo)
         g_object_unref(v->logo);
@@ -1841,4 +2074,48 @@ view_forget_fields(DogView *v)
         v->cache[i].fields = NULL;
         v->cache[i].fields_done = FALSE;
     }
+}
+
+/* ---- comentarios ----------------------------------------------------- */
+
+void
+view_set_tool(DogView *v, DogTool tool)
+{
+    v->tool = tool;
+    v->boxing = FALSE;
+    if (GTK_WIDGET_REALIZED(v->area)) {
+        v->cur_cursor = tool != TOOL_NONE ? v->cross : NULL;
+        v->over_link = tool != TOOL_NONE;
+        gdk_window_set_cursor(v->area->window, v->cur_cursor);
+    }
+}
+
+DogTool
+view_tool(DogView *v)
+{
+    return v->tool;
+}
+
+void
+view_set_annot_cb(DogView *v, ViewAnnotFunc cb, ViewAnnotOpenFunc open, gpointer data)
+{
+    v->annot_cb = cb;
+    v->annot_open = open;
+    v->annot_data = data;
+}
+
+/* se agregó, cambió o quitó un comentario de la página */
+void
+view_annots_changed(DogView *v, int page)
+{
+    PageCache *c;
+
+    if (!v->doc || page < 0 || page >= v->doc->n_pages)
+        return;
+    c = &v->cache[page];
+    if (c->annots)
+        poppler_page_free_annot_mapping(c->annots);
+    c->annots = NULL;
+    c->annots_done = FALSE;
+    view_page_changed(v, page);
 }
