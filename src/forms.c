@@ -27,6 +27,15 @@ doc_save(DogDoc *d, const char *path, GError **err)
     char    *tmp, *uri;
     gboolean ok;
 
+    if (!d->pdf) {   /* otros formatos: no cambian, se copia el archivo */
+        GFile *from = g_file_new_for_path(d->path), *to = g_file_new_for_path(path);
+        ok = g_file_equal(from, to) ||
+             g_file_copy(from, to, G_FILE_COPY_OVERWRITE, NULL, NULL, NULL, err);
+        g_object_unref(from);
+        g_object_unref(to);
+        return ok;
+    }
+
     /* siempre a un archivo nuevo en la misma carpeta y después rename():
      * poppler todavía está leyendo el original */
     tmp = g_strdup_printf("%s.dogreader-%d.tmp", path, (int)getpid());

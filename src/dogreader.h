@@ -36,6 +36,8 @@ typedef struct {
     char            *format;       /* «PDF 1.7» */
     gint64           size;         /* bytes del archivo */
     gboolean         modified;     /* campos completados sin guardar */
+    gpointer         fmt;          /* DjVu, cómic o TIFF (formats.c); NULL: PDF */
+    gboolean         pixels;       /* imágenes sin medida real (cómics): se muestran en píxeles */
     int              refs;
 } DogDoc;
 
@@ -49,6 +51,11 @@ PopplerPage *doc_page(DogDoc *d, int i);   /* con el lock tomado; no hacer unref
 char        *doc_page_label(DogDoc *d, int i);
 int          doc_find_label(DogDoc *d, const char *text);   /* -1 si no está */
 char        *doc_paper_name(double w, double h);   /* «A4, 210 × 297 mm» */
+/* dibuja la página en cr, ya escalado a puntos; con el lock tomado */
+void         doc_render(DogDoc *d, int page, cairo_t *cr, gboolean printing);
+gboolean     doc_is_pdf(DogDoc *d);
+gboolean     doc_has_text(DogDoc *d);   /* PDF, o DjVu (con o sin OCR) */
+char        *doc_file_filter_patterns(void);
 gboolean     doc_save(DogDoc *d, const char *path, GError **err);   /* forms.c */
 
 /* ---- el texto de las páginas (text.c) -------------------------------- */
@@ -76,6 +83,19 @@ void       text_word_at(PageText *t, int i, gboolean line, int *a, int *b);
 char      *text_range(PageText *t, int a, int b);
 void       text_paint_range(PageText *t, int a, int b, cairo_t *cr, double ox, double oy, double s);
 GArray    *text_range_rects(PageText *t, int a, int b);   /* DogRect por renglón */
+
+/* ---- otros formatos (formats.c) -------------------------------------- */
+
+typedef gpointer (*FmtOutlineAdd)(gpointer parent, const char *title, int page, gpointer data);
+
+gboolean fmt_detect(const char *path);     /* DjVu, cómic o TIFF */
+gboolean fmt_open(DogDoc *d, GError **err);
+void     fmt_close(DogDoc *d);
+void     fmt_render(DogDoc *d, int page, cairo_t *cr, gboolean printing);
+gboolean fmt_has_text(DogDoc *d);
+gboolean fmt_page_text(DogDoc *d, int page, char **text, DogRect **rects, int *n);
+void     fmt_outline(DogDoc *d, FmtOutlineAdd add, gpointer data);
+GArray  *text_find(PageText *t, const char *needle, gboolean match_case, gboolean words);
 
 /* ---- dibujo de las páginas en un hilo aparte (render.c) -------------- */
 
@@ -219,7 +239,7 @@ typedef struct {
 
 DogWindow *dog_window_new(void);
 gboolean   dog_window_open(DogWindow *w, const char *path);   /* en esta ventana */
-void       dog_open_file(DogWindow *from, const char *path);   /* en esta si está vacía, si no en otra */
+DogWindow *dog_open_file(DogWindow *from, const char *path);   /* en esta si está vacía, si no en otra */
 int        dog_window_count(void);
 
 /* ---- atajos (shortcuts.c), íconos (icons.c), preferencias (prefs.c) -- */

@@ -24,6 +24,26 @@ doc_open(const char *path, const char *password, GError **err)
         g_free(abs);
         return NULL;
     }
+    if (fmt_detect(abs)) {   /* DjVu, cómic o TIFF */
+        GStatBuf st;
+        d = g_new0(DogDoc, 1);
+        g_mutex_init(&d->lock);
+        d->path = abs;
+        d->uri = uri;
+        d->refs = 1;
+        if (!fmt_open(d, err)) {
+            doc_unref(d);
+            return NULL;
+        }
+        d->pages = g_new0(PopplerPage *, MAX(d->n_pages, 1));
+        for (i = 0; i < d->n_pages; i++) {
+            d->pw[i] = MAX(d->pw[i], 1);
+            d->ph[i] = MAX(d->ph[i], 1);
+        }
+        d->title = g_filename_display_basename(abs);
+        d->size = g_stat(abs, &st) == 0 ? (gint64)st.st_size : 0;
+        return d;
+    }
     pdf = poppler_document_new_from_file(uri, password, err);
     if (!pdf) {
         g_free(uri);
@@ -94,14 +114,16 @@ doc_unref(DogDoc *d)
 
     if (!d || !g_atomic_int_dec_and_test(&d->refs))
         return;
-    for (i = 0; i < d->n_pages; i++)
+    for (i = 0; d->pages && i < d->n_pages; i++)
         if (d->pages[i])
             g_object_unref(d->pages[i]);
     g_free(d->pages);
-    for (i = 0; i < d->n_pages; i++)
+    for (i = 0; d->labels && i < d->n_pages; i++)
         g_free(d->labels[i]);
     g_free(d->labels);
-    g_object_unref(d->pdf);
+    fmt_close(d);
+    if (d->pdf)
+        g_object_unref(d->pdf);
     g_mutex_clear(&d->lock);
     g_free(d->pw);
     g_free(d->ph);
@@ -136,7 +158,7 @@ doc_unlock(DogDoc *d)
 PopplerPage *
 doc_page(DogDoc *d, int i)
 {
-    if (i < 0 || i >= d->n_pages)
+    if (!d->pdf || i < 0 || i >= d->n_pages)
         return NULL;
     if (!d->pages[i])
         d->pages[i] = poppler_document_get_page(d->pdf, i);
@@ -185,4 +207,40 @@ doc_paper_name(double w, double h)
                                    _(papers[i].name), mw, mh);
     }
     return g_strdup_printf("%.0f × %.0f mm", mw, mh);
+}
+
+/* Dibuja la página i en cr, que ya tiene la escala de puntos. Con el lock
+ * tomado. printing: la versión para imprimir (en PDF, sin lo que no se
+ * imprime; en DjVu, a buena resolución). */
+void
+doc_render(DogDoc *d, int i, cairo_t *cr, gboolean printing)
+{
+    if (!d->pdf) {
+        fmt_render(d, i, cr, printing);
+        return;
+    }
+    if (printing) {
+        /* una página nueva, sin guardarla: así no queda en memoria todo lo impreso */
+        PopplerPage *p = poppler_document_get_page(d->pdf, i);
+        if (p) {
+            poppler_page_render_for_printing(p, cr);
+            g_object_unref(p);
+        }
+    } else {
+        PopplerPage *p = doc_page(d, i);
+        if (p)
+            poppler_page_render(p, cr);
+    }
+}
+
+gboolean
+doc_is_pdf(DogDoc *d)
+{
+    return d && d->pdf;
+}
+
+gboolean
+doc_has_text(DogDoc *d)
+{
+    return d && (d->pdf || fmt_has_text(d));
 }

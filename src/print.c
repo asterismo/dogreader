@@ -3,9 +3,9 @@
  * Copyright (C) 2026 Santiago Roland Alvarez (@asterismo)
  * Licencia: GNU GPL v3 o posterior. Ver COPYING.
  *
- * Cada página se dibuja con poppler_page_render_for_printing (la versión
- * para imprimir: con los comentarios y campos de formulario que se marcaron
- * como imprimibles), ajustada al papel elegido y centrada. Si la página es
+ * Cada página se dibuja con doc_render (en PDF, la versión para imprimir
+ * de poppler: con los comentarios y campos de formulario; en DjVu a 300
+ * ppp), ajustada al papel elegido y centrada. Si la página es
  * apaisada y el papel no (o al revés), se gira. El diálogo de GTK ya trae
  * la impresora, las copias, las páginas («la actual», «1-3, 7»), dos
  * páginas por hoja, imprimir a un PDF o a un PostScript, etc.
@@ -36,7 +36,6 @@ draw_page(GtkPrintOperation *op, GtkPrintContext *ctx, int n, DogWindow *w)
     DogDoc      *doc = op_doc(op);
     double       pw = doc->pw[n], ph = doc->ph[n], s;
     gboolean     rotate = (pw > ph) != (cw > ch);
-    PopplerPage *page;
 
     if (rotate) {   /* girada un cuarto de vuelta */
         double t = pw;
@@ -50,13 +49,10 @@ draw_page(GtkPrintOperation *op, GtkPrintContext *ctx, int n, DogWindow *w)
         cairo_translate(cr, pw, 0);
         cairo_rotate(cr, G_PI / 2);
     }
+    cairo_rectangle(cr, 0, 0, doc->pw[n], doc->ph[n]);
+    cairo_clip(cr);
     doc_lock(doc);
-    /* una página nueva, sin guardarla: así no queda en memoria todo lo impreso */
-    page = poppler_document_get_page(doc->pdf, n);
-    if (page) {
-        poppler_page_render_for_printing(page, cr);
-        g_object_unref(page);
-    }
+    doc_render(doc, n, cr, TRUE);
     doc_unlock(doc);
 }
 

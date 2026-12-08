@@ -30,6 +30,7 @@ struct _DogSidebar {
     guint         owner, gen, update_id;
     int           th;                     /* alto de las miniaturas */
     gboolean      syncing;
+    GSList       *rows;                   /* filas del índice de un DjVu */
 };
 
 /* ---- índice ---------------------------------------------------------- */
@@ -83,6 +84,25 @@ add_index(DogSidebar *s, PopplerIndexIter *it, GtkTreeIter *parent)
     } while (poppler_index_iter_next(it));
 }
 
+/* una fila del índice de un DjVu; devuelve la fila para sus hijos */
+static gpointer
+add_outline_row(gpointer parent, const char *title, int page, gpointer data)
+{
+    DogSidebar  *s = data;
+    GtkTreeIter *row = g_new(GtkTreeIter, 1);
+    char        *pstr;
+
+    if (page >= s->w->doc->n_pages)
+        page = -1;
+    pstr = page >= 0 ? doc_page_label(s->w->doc, page) : g_strdup("");
+    gtk_tree_store_insert_with_values(s->index, row, parent, -1, I_TITLE, title, I_PAGE, page, I_Y, 0.0,
+                                      I_PAGESTR, pstr, -1);
+    g_free(pstr);
+    /* las filas se liberan con el sidebar: pocas y chicas */
+    s->rows = g_slist_prepend(s->rows, row);
+    return row;
+}
+
 /* El índice se arma la primera vez que se mira */
 static void
 build_index(DogSidebar *s)
@@ -94,12 +114,17 @@ build_index(DogSidebar *s)
         return;
     s->index_done = TRUE;
     gtk_tree_store_clear(s->index);
+    g_slist_free_full(s->rows, g_free);
+    s->rows = NULL;
     doc_lock(s->w->doc);
-    it = poppler_index_iter_new(s->w->doc->pdf);
-    if (it) {
-        add_index(s, it, NULL);
-        poppler_index_iter_free(it);
-    }
+    if (s->w->doc->pdf) {
+        it = poppler_index_iter_new(s->w->doc->pdf);
+        if (it) {
+            add_index(s, it, NULL);
+            poppler_index_iter_free(it);
+        }
+    } else
+        fmt_outline(s->w->doc, add_outline_row, s);
     doc_unlock(s->w->doc);
     any = gtk_tree_model_iter_n_children(GTK_TREE_MODEL(s->index), NULL) > 0;
     gtk_widget_set_visible(gtk_widget_get_parent(s->index_tv), any);
@@ -659,6 +684,7 @@ sidebar_free(DogWindow *w)
     g_object_unref(s->marks);
     if (s->blank)
         g_object_unref(s->blank);
+    g_slist_free_full(s->rows, g_free);
     g_free(s);
     w->side = NULL;
 }

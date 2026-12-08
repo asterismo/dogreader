@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dogreader 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/asterismo/dogreader/issues\n"
-"POT-Creation-Date: 2026-12-08 16:53-0300\n"
+"POT-Creation-Date: 2026-12-08 17:06-0300\n"
 "PO-Revision-Date: 2026-12-08 12:29-0300\n"
 "Last-Translator: Santiago Roland Alvarez (@asterismo)\n"
 "Language-Team: Spanish\n"
@@ -19,584 +19,610 @@ msgstr ""
 #: src/main.c:24
 #, c-format
 msgid ""
-"Usage: %s [FILE.pdf ...]\n"
+"Usage: %s [-p] [FILE ...]\n"
 "\n"
-"Opens each PDF in its own window.\n"
-msgstr "Uso: %s [ARCHIVO.pdf ...]\n\nAbre cada PDF en su propia ventana.\n"
+"Opens each document in its own window: PDF, DjVu, comic books\n"
+"(CBZ, CBR, CB7, CBT) and TIFF.\n"
+"\n"
+"  -p, --print     open the Print dialog for each document, and close\n"
+"                  it after printing (for «Print» in a file manager)\n"
+"  -v, --version   show the version\n"
+msgstr "Uso: %s [-p] [ARCHIVO ...]\n\nAbre cada documento en su propia ventana: PDF, DjVu, cómics\n(CBZ, CBR, CB7, CBT) y TIFF.\n\n  -p, --print     abrir el diálogo de Imprimir de cada documento, y cerrarlo\n                  después de imprimir (para «Imprimir» en un administrador de archivos)\n  -v, --version   mostrar la versión\n"
 
-#: src/tbstyle.c:225 src/window.c:721
+#: src/tbstyle.c:225 src/window.c:770
 msgid "_Compact Toolbar"
 msgstr "Barra de herramientas _compacta"
 
-#: src/tbstyle.c:229 src/window.c:721
+#: src/tbstyle.c:229 src/window.c:770
 msgid "Only small icons in the toolbar, without the names"
 msgstr "Solo íconos chicos en la barra de herramientas, sin los nombres"
 
-#: src/window.c:101
+#: src/window.c:113
 #, c-format
 msgid "of %d"
 msgstr "de %d"
 
-#: src/window.c:109
+#: src/window.c:121
 #, c-format
 msgid "Page %d (%s) of %d"
 msgstr "Página %d (%s) de %d"
 
-#: src/window.c:111
+#: src/window.c:123
 #, c-format
 msgid "Page %d of %d"
 msgstr "Página %d de %d"
 
-#: src/window.c:141
+#: src/window.c:128
+#, c-format
+msgid "%.0f × %.0f pixels"
+msgstr "%.0f × %.0f píxeles"
+
+#: src/window.c:155
 msgid "Password"
 msgstr "Contraseña"
 
-#: src/window.c:147
+#: src/window.c:161
 msgid "The password is wrong. Try again:"
 msgstr "La contraseña no es correcta. Probá de nuevo:"
 
-#: src/window.c:148
+#: src/window.c:162
 #, c-format
 msgid "«<b>%s</b>» is protected with a password:"
 msgstr "«<b>%s</b>» está protegido con contraseña:"
 
-#: src/window.c:242
+#: src/window.c:256
 #, c-format
 msgid "Could not open «%s»"
 msgstr "No se pudo abrir «%s»"
 
-#: src/window.c:303
+#: src/window.c:320
 #, c-format
 msgid "Could not reload «%s»"
 msgstr "No se pudo volver a leer «%s»"
 
-#: src/window.c:369
+#: src/window.c:386
 msgid "Open PDF"
 msgstr "Abrir PDF"
 
-#: src/window.c:375
+#: src/window.c:392
+msgid "All documents"
+msgstr "Todos los documentos"
+
+#: src/window.c:406
 msgid "PDF documents"
 msgstr "Documentos PDF"
 
-#: src/window.c:381
+#: src/window.c:412
+msgid "DjVu documents"
+msgstr "Documentos DjVu"
+
+#: src/window.c:418
+msgid "Comic books (CBZ, CBR, CB7)"
+msgstr "Cómics (CBZ, CBR, CB7)"
+
+#: src/window.c:423
+msgid "TIFF pictures (scans, faxes)"
+msgstr "Imágenes TIFF (escaneos, faxes)"
+
+#: src/window.c:430
 msgid "All files"
 msgstr "Todos los archivos"
 
-#: src/window.c:412
+#: src/window.c:461
 msgid "Reload and lose what you filled in?"
 msgstr "¿Recargar y perder lo que completaste?"
 
-#: src/window.c:529
+#: src/window.c:578
 msgid "Save a Copy"
 msgstr "Guardar una copia"
 
-#: src/window.c:541
+#: src/window.c:590
 #, c-format
 msgid "%s (copy).pdf"
 msgstr "%s (copia).pdf"
 
-#: src/window.c:552
+#: src/window.c:601
 msgid "Could not save the copy"
 msgstr "No se pudo guardar la copia"
 
-#: src/window.c:645
+#: src/window.c:694
 msgid "License: GNU GPL version 3 or later"
 msgstr "Licencia: GNU GPL versión 3 o posterior"
 
-#: src/window.c:653
+#: src/window.c:702
 msgid ""
 "The dog keeps your place.\n"
 "A lightweight PDF reader in GTK2."
 msgstr "El perro te guarda la página.\nUn lector de PDF liviano en GTK2."
 
-#: src/window.c:665
+#: src/window.c:714
 msgid "_File"
 msgstr "_Archivo"
 
-#: src/window.c:666
+#: src/window.c:715
 msgid "_Edit"
 msgstr "_Editar"
 
-#: src/window.c:667
+#: src/window.c:716
 msgid "_View"
 msgstr "_Ver"
 
-#: src/window.c:668 src/marks.c:580
+#: src/window.c:717 src/marks.c:580
 msgid "_Go"
 msgstr "_Ir"
 
-#: src/window.c:669 src/window.c:706
+#: src/window.c:718 src/window.c:755
 msgid "_Bookmarks"
 msgstr "_Marcadores"
 
-#: src/window.c:670
+#: src/window.c:719
 msgid "_Correct"
 msgstr "_Corregir"
 
-#: src/window.c:671
+#: src/window.c:720
 msgid "_Help"
 msgstr "Ay_uda"
 
-#: src/window.c:672
+#: src/window.c:721
 msgid "_Undo the Last Comment"
 msgstr "_Deshacer el último comentario"
 
-#: src/window.c:672
+#: src/window.c:721
 msgid "Remove the last comment you made"
 msgstr "Quitar el último comentario que hiciste"
 
-#: src/window.c:674
+#: src/window.c:723
 msgid "_Open…"
 msgstr "_Abrir…"
 
-#: src/window.c:674
+#: src/window.c:723
 msgid "Open a PDF (each one in its own window)"
 msgstr "Abrir un PDF (cada uno en su ventana)"
 
-#: src/window.c:675
+#: src/window.c:724
 msgid "_Reload"
 msgstr "_Recargar"
 
-#: src/window.c:675
+#: src/window.c:724
 msgid "Read the file again"
 msgstr "Volver a leer el archivo"
 
-#: src/window.c:676
+#: src/window.c:725
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: src/window.c:676
+#: src/window.c:725
 msgid "Print the document"
 msgstr "Imprimir el documento"
 
-#: src/window.c:677
+#: src/window.c:726
 msgid "_Copy"
 msgstr "_Copiar"
 
-#: src/window.c:677
+#: src/window.c:726
 msgid "Copy the selected text"
 msgstr "Copiar el texto seleccionado"
 
-#: src/window.c:678
+#: src/window.c:727
 msgid "Select _All"
 msgstr "Seleccionar _todo"
 
-#: src/window.c:678
+#: src/window.c:727
 msgid "Select the text of the whole document"
 msgstr "Seleccionar el texto de todo el documento"
 
-#: src/window.c:679
+#: src/window.c:728
 msgid "_Find…"
 msgstr "_Buscar…"
 
-#: src/window.c:679
+#: src/window.c:728
 msgid "Find text in the document"
 msgstr "Buscar un texto en el documento"
 
-#: src/window.c:680
+#: src/window.c:729
 msgid "Find _Next"
 msgstr "Buscar el _siguiente"
 
-#: src/window.c:681
+#: src/window.c:730
 msgid "Find Pre_vious"
 msgstr "Buscar el _anterior"
 
-#: src/window.c:682
+#: src/window.c:731
 msgid "_Close"
 msgstr "_Cerrar"
 
-#: src/window.c:683
+#: src/window.c:732
 msgid "_Quit"
 msgstr "_Salir"
 
-#: src/window.c:683
+#: src/window.c:732
 msgid "Close every window"
 msgstr "Cerrar todas las ventanas"
 
-#: src/window.c:685
+#: src/window.c:734
 msgid "Zoom _In"
 msgstr "_Acercar"
 
-#: src/window.c:685
+#: src/window.c:734
 msgid "Zoom in"
 msgstr "Acercar"
 
-#: src/window.c:686
+#: src/window.c:735
 msgid "Zoom _Out"
 msgstr "A_lejar"
 
-#: src/window.c:686
+#: src/window.c:735
 msgid "Zoom out"
 msgstr "Alejar"
 
-#: src/window.c:687
+#: src/window.c:736
 msgid "_Actual Size"
 msgstr "_Tamaño real"
 
-#: src/window.c:687
+#: src/window.c:736
 msgid "The real size of the paper"
 msgstr "El tamaño real de la hoja"
 
-#: src/window.c:689
+#: src/window.c:738
 msgid "_Previous Page"
 msgstr "Página _anterior"
 
-#: src/window.c:689
+#: src/window.c:738
 msgid "Go to the previous page"
 msgstr "Ir a la página anterior"
 
-#: src/window.c:690
+#: src/window.c:739
 msgid "_Next Page"
 msgstr "Página _siguiente"
 
-#: src/window.c:690
+#: src/window.c:739
 msgid "Go to the next page"
 msgstr "Ir a la página siguiente"
 
-#: src/window.c:691
+#: src/window.c:740
 msgid "_First Page"
 msgstr "_Primera página"
 
-#: src/window.c:692
+#: src/window.c:741
 msgid "_Last Page"
 msgstr "Ú_ltima página"
 
-#: src/window.c:693
+#: src/window.c:742
 msgid "_Go to Page…"
 msgstr "_Ir a la página…"
 
-#: src/window.c:693
+#: src/window.c:742
 msgid "Type the page number"
 msgstr "Escribir el número de página"
 
-#: src/window.c:694
+#: src/window.c:743
 msgid "_Back"
 msgstr "_Atrás"
 
-#: src/window.c:694
+#: src/window.c:743
 msgid "Back to where you were before the jump"
 msgstr "Volver a donde estabas antes del salto"
 
-#: src/window.c:695
+#: src/window.c:744
 msgid "_Forward"
 msgstr "A_delante"
 
-#: src/window.c:697
+#: src/window.c:746
 msgid "_Add Bookmark…"
 msgstr "_Agregar marcador…"
 
-#: src/window.c:697
+#: src/window.c:746
 msgid ""
 "A bookmark with a text where this screen begins (right click: in another "
 "place)"
 msgstr "Un marcador con un texto donde empieza esta pantalla (con el clic derecho, en otro lugar)"
 
-#: src/window.c:698
+#: src/window.c:747
 msgid "_Manage Bookmarks…"
 msgstr "_Administrar marcadores…"
 
-#: src/window.c:698
+#: src/window.c:747
 msgid "Go to, rename or remove the bookmarks"
 msgstr "Ir a los marcadores, cambiarles el nombre o quitarlos"
 
-#: src/window.c:699
+#: src/window.c:748
 msgid "_Previous Bookmark"
 msgstr "Marcador _anterior"
 
-#: src/window.c:700
+#: src/window.c:749
 msgid "_Next Bookmark"
 msgstr "Marcador _siguiente"
 
-#: src/window.c:701 src/marks.c:583
+#: src/window.c:750 src/marks.c:583
 msgid "_Save"
 msgstr "_Guardar"
 
-#: src/window.c:701
+#: src/window.c:750
 msgid ""
 "Save the filled-in form in the PDF, and the bookmarks (those in DogReader)"
 msgstr "Guardar lo completado en el formulario (en el PDF) y los marcadores (en DogReader)"
 
-#: src/window.c:702
+#: src/window.c:751
 msgid "Save a _Copy…"
 msgstr "Guardar una _copia…"
 
-#: src/window.c:702
+#: src/window.c:751
 msgid "Save the PDF with what you filled in, with another name"
 msgstr "Guardar el PDF con lo completado, con otro nombre"
 
-#: src/window.c:704
+#: src/window.c:753
 msgid "_Contents"
 msgstr "Í_ndice"
 
-#: src/window.c:704
+#: src/window.c:753
 msgid "The table of contents in the side panel"
 msgstr "El índice en el panel lateral"
 
-#: src/window.c:705
+#: src/window.c:754
 msgid "_Thumbnails"
 msgstr "_Miniaturas"
 
-#: src/window.c:705
+#: src/window.c:754
 msgid "The pages in thumbnails in the side panel"
 msgstr "Las páginas en miniatura en el panel lateral"
 
-#: src/window.c:706
+#: src/window.c:755
 msgid "The bookmarks in the side panel"
 msgstr "Los marcadores en el panel lateral"
 
-#: src/window.c:707
+#: src/window.c:756
 msgid "Go to the Side _Panel"
 msgstr "Ir al _panel lateral"
 
-#: src/window.c:707
+#: src/window.c:756
 msgid "The keyboard goes to the side panel, and back"
 msgstr "El teclado va al panel lateral, y vuelve"
 
-#: src/window.c:708
+#: src/window.c:757
 msgid "Side Pa_nel Shows"
 msgstr "En el panel _lateral"
 
-#: src/window.c:710
+#: src/window.c:759
 msgid "_Keyboard Shortcuts"
 msgstr "_Atajos de teclado"
 
-#: src/window.c:711
+#: src/window.c:760
 msgid "_About"
 msgstr "A_cerca de"
 
-#: src/window.c:715
+#: src/window.c:764
 msgid "_Correcting Tools"
 msgstr "_Herramientas para corregir"
 
-#: src/window.c:715
+#: src/window.c:764
 msgid ""
 "Note, highlight, underline, strike out, rectangle and circle, saved in the "
 "PDF"
 msgstr "Nota, resaltado, subrayado, tachado, rectángulo y círculo, guardados en el PDF"
 
-#: src/window.c:716
+#: src/window.c:765
 msgid "Side _Panel"
 msgstr "_Panel lateral"
 
-#: src/window.c:716
+#: src/window.c:765
 msgid "Contents, thumbnails and bookmarks on the left"
 msgstr "Índice, miniaturas y marcadores a la izquierda"
 
-#: src/window.c:717
+#: src/window.c:766
 msgid "Fit _Width"
 msgstr "Ajustar al _ancho"
 
-#: src/window.c:717
+#: src/window.c:766
 msgid "The page as wide as the window"
 msgstr "La página tan ancha como la ventana"
 
-#: src/window.c:718
+#: src/window.c:767
 msgid "Fit _Page"
 msgstr "Ajustar al a_lto"
 
-#: src/window.c:718
+#: src/window.c:767
 msgid "The whole page in the window, top to bottom"
 msgstr "La página entera en la ventana, de arriba abajo"
 
-#: src/window.c:719
+#: src/window.c:768
 msgid "_Dual Page"
 msgstr "_Doble página"
 
-#: src/window.c:719
+#: src/window.c:768
 msgid "Two pages side by side, like an open book"
 msgstr "Dos páginas una al lado de la otra, como un libro abierto"
 
-#: src/window.c:720
+#: src/window.c:769
 msgid "_Full Screen"
 msgstr "_Pantalla completa"
 
-#: src/window.c:725
+#: src/window.c:774
 msgid "_Read and Select"
 msgstr "_Leer y seleccionar"
 
-#: src/window.c:725
+#: src/window.c:774
 msgid "Back to reading and selecting text (Esc)"
 msgstr "Volver a leer y seleccionar texto (Esc)"
 
-#: src/window.c:726
+#: src/window.c:775
 msgid "_Note"
 msgstr "_Nota"
 
-#: src/window.c:726
+#: src/window.c:775
 msgid "A note with a text where you click"
 msgstr "Una nota con un texto donde hacés clic"
 
-#: src/window.c:727
+#: src/window.c:776
 msgid "_Highlight"
 msgstr "_Resaltar"
 
-#: src/window.c:727
+#: src/window.c:776
 msgid "Highlight text (or, on a scanned page, a box)"
 msgstr "Resaltar texto (o, en una página escaneada, un recuadro)"
 
-#: src/window.c:728
+#: src/window.c:777
 msgid "_Underline"
 msgstr "_Subrayar"
 
-#: src/window.c:728
+#: src/window.c:777
 msgid "Underline text"
 msgstr "Subrayar texto"
 
-#: src/window.c:729
+#: src/window.c:778
 msgid "_Strike Out"
 msgstr "_Tachar"
 
-#: src/window.c:729
+#: src/window.c:778
 msgid "Strike out text"
 msgstr "Tachar texto"
 
-#: src/window.c:730
+#: src/window.c:779
 msgid "_Rectangle"
 msgstr "Re_ctángulo"
 
-#: src/window.c:730
+#: src/window.c:779
 msgid "A rectangle around something"
 msgstr "Un rectángulo alrededor de algo"
 
-#: src/window.c:731
+#: src/window.c:780
 msgid "C_ircle"
 msgstr "_Círculo"
 
-#: src/window.c:731
+#: src/window.c:780
 msgid "A circle around something"
 msgstr "Un círculo alrededor de algo"
 
-#: src/window.c:854
+#: src/window.c:903
 msgid "Page: type a number and press Enter (Ctrl+G)"
 msgstr "Página: escribí un número y apretá Enter (Ctrl+G)"
 
-#: src/window.c:1012
+#: src/window.c:1061
 #, c-format
 msgid "Could not save «%s»"
 msgstr "No se pudo guardar «%s»"
 
-#: src/window.c:1040
+#: src/window.c:1089
 #, c-format
 msgid "Save the changes to «%s»?"
 msgstr "¿Guardar los cambios de «%s»?"
 
-#: src/window.c:1043
+#: src/window.c:1092
 msgid "You filled in fields of the form: they are saved in the PDF."
 msgstr "Completaste campos del formulario: se guardan en el PDF."
 
-#: src/window.c:1047
+#: src/window.c:1096
 msgid "You changed bookmarks: DogReader keeps them, the PDF is not changed."
 msgstr "Cambiaste marcadores: los guarda DogReader, el PDF no se modifica."
 
-#: src/window.c:1051
+#: src/window.c:1100
 msgid "Do_n't Save"
 msgstr "_No guardar"
 
-#: src/window.c:1171
+#: src/window.c:1220
 msgid "_Open the Comment…"
 msgstr "_Abrir el comentario…"
 
-#: src/window.c:1172
+#: src/window.c:1221
 msgid "Re_move the Comment"
 msgstr "_Quitar el comentario"
 
-#: src/window.c:1177
+#: src/window.c:1226
 msgid "_Edit Bookmark…"
 msgstr "_Cambiar el marcador…"
 
-#: src/window.c:1178
+#: src/window.c:1227
 msgid "_Remove Bookmark"
 msgstr "_Quitar el marcador"
 
-#: src/window.c:1181
+#: src/window.c:1230
 msgid "_Add Bookmark Here…"
 msgstr "_Agregar un marcador acá…"
 
-#: src/window.c:1245
+#: src/window.c:1294
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/window.c:1246
+#: src/window.c:1295
 msgid "Next"
 msgstr "Siguiente"
 
-#: src/window.c:1247
+#: src/window.c:1296
 msgid "Zoom In"
 msgstr "Acercar"
 
-#: src/window.c:1248
+#: src/window.c:1297
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: src/window.c:1249
+#: src/window.c:1298
 msgid "Width"
 msgstr "Ancho"
 
-#: src/window.c:1250
+#: src/window.c:1299
 msgid "Height"
 msgstr "Alto"
 
-#: src/window.c:1251
+#: src/window.c:1300
 msgid "Dual"
 msgstr "Doble"
 
-#: src/window.c:1252
+#: src/window.c:1301
 msgid "Open"
 msgstr "Abrir"
 
-#: src/window.c:1253
+#: src/window.c:1302
 msgid "100 %"
 msgstr "100 %"
 
-#: src/window.c:1254
+#: src/window.c:1303
 msgid "First"
 msgstr "Primera"
 
-#: src/window.c:1255
+#: src/window.c:1304
 msgid "Last"
 msgstr "Última"
 
-#: src/window.c:1256 src/marks.c:568
+#: src/window.c:1305 src/marks.c:568
 msgid "Bookmark"
 msgstr "Marcador"
 
-#: src/window.c:1257
+#: src/window.c:1306
 msgid "Panel"
 msgstr "Panel"
 
-#: src/window.c:1258
+#: src/window.c:1307
 msgid "Print"
 msgstr "Imprimir"
 
-#: src/window.c:1259
+#: src/window.c:1308
 msgid "Find"
 msgstr "Buscar"
 
-#: src/window.c:1260
+#: src/window.c:1309
 msgid "Correct"
 msgstr "Corregir"
 
-#: src/window.c:1261
+#: src/window.c:1310
 msgid "Read"
 msgstr "Leer"
 
-#: src/window.c:1262
+#: src/window.c:1311
 msgid "Strike"
 msgstr "Tachar"
 
-#: src/window.c:1263
+#: src/window.c:1312
 msgid "Undo"
 msgstr "Deshacer"
 
-#: src/window.c:1264 src/sidebar.c:537
+#: src/window.c:1313 src/sidebar.c:562
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: src/window.c:1321
+#: src/window.c:1370
 msgid "Format and size of the file"
 msgstr "Formato y tamaño del archivo"
 
-#: src/window.c:1322
+#: src/window.c:1371
 msgid "Paper size of this page"
 msgstr "Tamaño de la hoja de esta página"
 
@@ -604,19 +630,19 @@ msgstr "Tamaño de la hoja de esta página"
 msgid "Open a PDF with Ctrl+O, or drop it here."
 msgstr "Abrí un PDF con Ctrl+O, o arrastralo hasta acá."
 
-#: src/doc.c:174
+#: src/doc.c:196
 msgid "Letter"
 msgstr "Carta"
 
-#: src/doc.c:174
+#: src/doc.c:196
 msgid "Legal"
 msgstr "Legal"
 
-#: src/doc.c:175
+#: src/doc.c:197
 msgid "Oficio"
 msgstr "Oficio"
 
-#: src/doc.c:184
+#: src/doc.c:206
 #, c-format
 msgid "%s landscape, %.0f × %.0f mm"
 msgstr "%s apaisada, %.0f × %.0f mm"
@@ -930,15 +956,15 @@ msgstr "Quitar el marcador (Supr)"
 msgid "Save the bookmarks (Ctrl+S)"
 msgstr "Guardar los marcadores (Ctrl+S)"
 
-#: src/sidebar.c:483
+#: src/sidebar.c:508
 msgid "This document has no table of contents."
 msgstr "Este documento no tiene índice."
 
-#: src/sidebar.c:488
+#: src/sidebar.c:513
 msgid "Contents"
 msgstr "Índice"
 
-#: src/sidebar.c:515
+#: src/sidebar.c:540
 msgid "Thumbnails"
 msgstr "Miniaturas"
 
@@ -963,39 +989,39 @@ msgid_plural "%d matches"
 msgstr[0] "%d coincidencia"
 msgstr[1] "%d coincidencias"
 
-#: src/search.c:294
+#: src/search.c:305
 msgid "Close the search (Esc)"
 msgstr "Cerrar la búsqueda (Esc)"
 
-#: src/search.c:296
+#: src/search.c:307
 msgid "_Find:"
 msgstr "_Buscar:"
 
-#: src/search.c:303
+#: src/search.c:314
 msgid "_Previous"
 msgstr "_Anterior"
 
-#: src/search.c:306
+#: src/search.c:317
 msgid "Previous match (Shift+F3, Shift+Enter)"
 msgstr "Coincidencia anterior (Mayús+F3, Mayús+Enter)"
 
-#: src/search.c:308
+#: src/search.c:319
 msgid "_Next"
 msgstr "_Siguiente"
 
-#: src/search.c:311
+#: src/search.c:322
 msgid "Next match (F3, Enter)"
 msgstr "Coincidencia siguiente (F3, Enter)"
 
-#: src/search.c:313
+#: src/search.c:324
 msgid "_Match case"
 msgstr "_Mayúsculas y minúsculas"
 
-#: src/search.c:315
+#: src/search.c:326
 msgid "_Whole words"
 msgstr "_Palabras enteras"
 
-#: src/print.c:120
+#: src/print.c:116
 msgid "Could not print"
 msgstr "No se pudo imprimir"
 
@@ -1095,6 +1121,44 @@ msgstr "Negro"
 #: src/annots.c:431
 msgid "Color of the tool"
 msgstr "Color de la herramienta"
+
+#: src/formats.c:164
+msgid "Could not open the DjVu document"
+msgstr "No se pudo abrir el documento DjVu"
+
+#: src/formats.c:170
+msgid "The DjVu document is damaged"
+msgstr "El documento DjVu está dañado"
+
+#: src/formats.c:504
+msgid "Could not open the comic book"
+msgstr "No se pudo abrir el cómic"
+
+#: src/formats.c:533
+msgid "There are no pictures in the comic book"
+msgstr "El cómic no tiene imágenes"
+
+#: src/formats.c:599
+msgid "Could not open the TIFF picture"
+msgstr "No se pudo abrir la imagen TIFF"
+
+#: src/formats.c:750
+msgid "Unknown file format"
+msgstr "Formato de archivo desconocido"
+
+#: src/formats.c:753
+msgid "The document has no pages"
+msgstr "El documento no tiene páginas"
+
+#, c-format
+#~ msgid ""
+#~ "Usage: %s [FILE.pdf ...]\n"
+#~ "\n"
+#~ "Opens each PDF in its own window.\n"
+#~ msgstr ""
+#~ "Uso: %s [ARCHIVO.pdf ...]\n"
+#~ "\n"
+#~ "Abre cada PDF en su propia ventana.\n"
 
 #~ msgid "_Save Bookmarks"
 #~ msgstr "_Guardar los marcadores"
