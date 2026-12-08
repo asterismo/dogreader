@@ -74,6 +74,16 @@ gsize render_bytes(void);                       /* para la barra de estado de de
 
 typedef enum { FIT_NONE, FIT_WIDTH, FIT_PAGE } DogFit;
 
+/* Un marcador: un lugar del documento con un texto («Ecuación de Newton») */
+typedef struct {
+    int    page;
+    double y;        /* en puntos, desde arriba de la página */
+    char  *text;
+} DogMark;
+
+/* clic derecho en la página: mark es el marcador que está ahí, o -1 */
+typedef void (*ViewMenuFunc)(GdkEventButton *ev, int page, double y, int mark, gpointer data);
+
 typedef struct _DogView DogView;
 
 DogView   *view_new(void);
@@ -83,6 +93,10 @@ void       view_free(DogView *v);
 void       view_set_doc(DogView *v, DogDoc *doc);
 DogDoc    *view_doc(DogView *v);
 void       view_set_changed_cb(DogView *v, GCallback cb, gpointer data);
+void       view_set_menu_cb(DogView *v, ViewMenuFunc cb, gpointer data);
+void       view_set_marks(DogView *v, GArray *marks);   /* DogMark; los dibuja al costado */
+void       view_marks_changed(DogView *v);
+void       view_jump_point(DogView *v, int page, double y);   /* con historial */
 
 int        view_page(DogView *v);         /* la página que se está leyendo */
 void       view_go_page(DogView *v, int page);     /* arriba de esa página */
@@ -120,6 +134,13 @@ typedef struct {
     GFileMonitor   *monitor;
     guint           reload_id;
     gboolean        fullscreen;
+    /* marcadores (marks.c) */
+    GArray         *marks;          /* DogMark, ordenados por página y altura */
+    gboolean        marks_dirty;    /* hay cambios sin guardar */
+    GtkActionGroup *marks_ag;
+    guint           marks_merge;
+    GtkWidget      *marks_win;      /* Administrar marcadores */
+    GtkListStore   *marks_store;
 } DogWindow;
 
 DogWindow *dog_window_new(void);
@@ -128,6 +149,22 @@ void       dog_open_file(DogWindow *from, const char *path);   /* en esta si est
 int        dog_window_count(void);
 
 /* ---- atajos (shortcuts.c), íconos (icons.c), preferencias (prefs.c) -- */
+
+gboolean dog_window_close(DogWindow *w);   /* FALSE si se canceló (marcadores sin guardar) */
+
+/* ---- marcadores (marks.c) -------------------------------------------- */
+
+void     marks_init(DogWindow *w);
+void     marks_free(DogWindow *w);
+void     marks_load(DogWindow *w);           /* los del documento abierto */
+gboolean marks_save(DogWindow *w);
+gboolean marks_ask_save(DogWindow *w);       /* al cerrar; FALSE: cancelar */
+void     marks_add(DogWindow *w, int page, double y);
+void     marks_edit(DogWindow *w, int i);
+void     marks_remove(DogWindow *w, int i);
+void     marks_step(DogWindow *w, int dir);   /* el siguiente o el anterior */
+void     marks_manage(DogWindow *w);
+void     marks_update_ui(DogWindow *w);
 
 void shortcuts_show(DogWindow *w);
 void icons_init(void);

@@ -17,7 +17,7 @@ cd "$(dirname "$0")"
 APP=dogreader
 NAME=DogReader
 USER_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/dogreader"
-PURGE_NOTE="(tus PDF no se tocan: ahí van solo las preferencias y en qué página quedó cada documento)"
+PURGE_NOTE="(se borran las preferencias, en qué página quedó cada documento y tus marcadores; tus PDF no se tocan)"
 # ------------------------------------------------------------------------
 
 PREFIX=

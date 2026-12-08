@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dogreader 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/asterismo/dogreader/issues\n"
-"POT-Creation-Date: 2026-12-08 12:29-0300\n"
+"POT-Creation-Date: 2026-12-08 12:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,11 +25,11 @@ msgid ""
 "Opens each PDF in its own window.\n"
 msgstr ""
 
-#: src/tbstyle.c:225 src/window.c:486
+#: src/tbstyle.c:225 src/window.c:514
 msgid "_Compact Toolbar"
 msgstr ""
 
-#: src/tbstyle.c:229 src/window.c:486
+#: src/tbstyle.c:229 src/window.c:514
 msgid "Only small icons in the toolbar, without the names"
 msgstr ""
 
@@ -61,230 +61,288 @@ msgstr ""
 msgid "Could not open «%s»"
 msgstr ""
 
-#: src/window.c:255
+#: src/window.c:256
 #, c-format
 msgid "Could not reload «%s»"
 msgstr ""
 
-#: src/window.c:317
+#: src/window.c:318
 msgid "Open PDF"
 msgstr ""
 
-#: src/window.c:323
+#: src/window.c:324
 msgid "PDF documents"
 msgstr ""
 
-#: src/window.c:329
+#: src/window.c:330
 msgid "All files"
 msgstr ""
 
-#: src/window.c:435
+#: src/window.c:456
 msgid "License: GNU GPL version 3 or later"
 msgstr ""
 
-#: src/window.c:443
+#: src/window.c:464
 msgid ""
 "The dog keeps your place.\n"
 "A lightweight PDF reader in GTK2."
 msgstr ""
 
-#: src/window.c:455
+#: src/window.c:476
 msgid "_File"
 msgstr ""
 
-#: src/window.c:456
+#: src/window.c:477
 msgid "_View"
 msgstr ""
 
-#: src/window.c:457
+#: src/window.c:478 src/marks.c:606
 msgid "_Go"
 msgstr ""
 
-#: src/window.c:458
+#: src/window.c:479
+msgid "_Bookmarks"
+msgstr ""
+
+#: src/window.c:480
 msgid "_Help"
 msgstr ""
 
-#: src/window.c:460
+#: src/window.c:482
 msgid "_Open…"
 msgstr ""
 
-#: src/window.c:460
+#: src/window.c:482
 msgid "Open a PDF (each one in its own window)"
 msgstr ""
 
-#: src/window.c:461
+#: src/window.c:483
 msgid "_Reload"
 msgstr ""
 
-#: src/window.c:461
+#: src/window.c:483
 msgid "Read the file again"
 msgstr ""
 
-#: src/window.c:462
+#: src/window.c:484
 msgid "_Close"
 msgstr ""
 
-#: src/window.c:463
+#: src/window.c:485
 msgid "_Quit"
 msgstr ""
 
-#: src/window.c:463
+#: src/window.c:485
 msgid "Close every window"
 msgstr ""
 
-#: src/window.c:465
+#: src/window.c:487
 msgid "Zoom _In"
 msgstr ""
 
-#: src/window.c:465
+#: src/window.c:487
 msgid "Zoom in"
 msgstr ""
 
-#: src/window.c:466
+#: src/window.c:488
 msgid "Zoom _Out"
 msgstr ""
 
-#: src/window.c:466
+#: src/window.c:488
 msgid "Zoom out"
 msgstr ""
 
-#: src/window.c:467
+#: src/window.c:489
 msgid "_Actual Size"
 msgstr ""
 
-#: src/window.c:467
+#: src/window.c:489
 msgid "The real size of the paper"
 msgstr ""
 
-#: src/window.c:469
+#: src/window.c:491
 msgid "_Previous Page"
 msgstr ""
 
-#: src/window.c:469
+#: src/window.c:491
 msgid "Go to the previous page"
 msgstr ""
 
-#: src/window.c:470
+#: src/window.c:492
 msgid "_Next Page"
 msgstr ""
 
-#: src/window.c:470
+#: src/window.c:492
 msgid "Go to the next page"
 msgstr ""
 
-#: src/window.c:471
+#: src/window.c:493
 msgid "_First Page"
 msgstr ""
 
-#: src/window.c:472
+#: src/window.c:494
 msgid "_Last Page"
 msgstr ""
 
-#: src/window.c:473
+#: src/window.c:495
 msgid "_Go to Page…"
 msgstr ""
 
-#: src/window.c:473
+#: src/window.c:495
 msgid "Type the page number"
 msgstr ""
 
-#: src/window.c:474
+#: src/window.c:496
 msgid "_Back"
 msgstr ""
 
-#: src/window.c:474
+#: src/window.c:496
 msgid "Back to where you were before the jump"
 msgstr ""
 
-#: src/window.c:475
+#: src/window.c:497
 msgid "_Forward"
 msgstr ""
 
-#: src/window.c:477
+#: src/window.c:499
+msgid "_Add Bookmark…"
+msgstr ""
+
+#: src/window.c:499
+msgid ""
+"A bookmark with a text where this screen begins (right click: in another "
+"place)"
+msgstr ""
+
+#: src/window.c:500
+msgid "_Manage Bookmarks…"
+msgstr ""
+
+#: src/window.c:500
+msgid "Go to, rename or remove the bookmarks"
+msgstr ""
+
+#: src/window.c:501
+msgid "_Previous Bookmark"
+msgstr ""
+
+#: src/window.c:502
+msgid "_Next Bookmark"
+msgstr ""
+
+#: src/window.c:503
+msgid "_Save Bookmarks"
+msgstr ""
+
+#: src/window.c:503
+msgid "Save the bookmarks (in DogReader, not in the PDF)"
+msgstr ""
+
+#: src/window.c:505
 msgid "_Keyboard Shortcuts"
 msgstr ""
 
-#: src/window.c:478
+#: src/window.c:506
 msgid "_About"
 msgstr ""
 
-#: src/window.c:482
+#: src/window.c:510
 msgid "Fit _Width"
 msgstr ""
 
-#: src/window.c:482
+#: src/window.c:510
 msgid "The page as wide as the window"
 msgstr ""
 
-#: src/window.c:483
+#: src/window.c:511
 msgid "Fit _Page"
 msgstr ""
 
-#: src/window.c:483
+#: src/window.c:511
 msgid "The whole page in the window, top to bottom"
 msgstr ""
 
-#: src/window.c:484
+#: src/window.c:512
 msgid "_Dual Page"
 msgstr ""
 
-#: src/window.c:484
+#: src/window.c:512
 msgid "Two pages side by side, like an open book"
 msgstr ""
 
-#: src/window.c:485
+#: src/window.c:513
 msgid "_Full Screen"
 msgstr ""
 
-#: src/window.c:581
+#: src/window.c:616
 msgid "Page: type a number and press Enter (Ctrl+G)"
 msgstr ""
 
-#: src/window.c:739
+#: src/window.c:813
+msgid "_Edit Bookmark…"
+msgstr ""
+
+#: src/window.c:814
+msgid "_Remove Bookmark"
+msgstr ""
+
+#: src/window.c:817
+msgid "_Add Bookmark Here…"
+msgstr ""
+
+#: src/window.c:869
 msgid "Previous"
 msgstr ""
 
-#: src/window.c:740
+#: src/window.c:870
 msgid "Next"
 msgstr ""
 
-#: src/window.c:741
+#: src/window.c:871
 msgid "Zoom In"
 msgstr ""
 
-#: src/window.c:742
+#: src/window.c:872
 msgid "Zoom Out"
 msgstr ""
 
-#: src/window.c:743
+#: src/window.c:873
 msgid "Width"
 msgstr ""
 
-#: src/window.c:744
-msgid "Page"
+#: src/window.c:874
+msgid "Height"
 msgstr ""
 
-#: src/window.c:745
+#: src/window.c:875
 msgid "Dual"
 msgstr ""
 
-#: src/window.c:746
+#: src/window.c:876
 msgid "Open"
 msgstr ""
 
-#: src/window.c:747
+#: src/window.c:877
 msgid "100 %"
 msgstr ""
 
-#: src/window.c:748
+#: src/window.c:878
 msgid "First"
 msgstr ""
 
-#: src/window.c:749
+#: src/window.c:879
 msgid "Last"
 msgstr ""
 
-#: src/view.c:579
+#: src/window.c:880 src/marks.c:594
+msgid "Bookmark"
+msgstr ""
+
+#: src/window.c:881
+msgid "Bookmarks"
+msgstr ""
+
+#: src/view.c:649
 msgid "Open a PDF with Ctrl+O, or drop it here."
 msgstr ""
 
@@ -364,6 +422,127 @@ msgstr ""
 msgid "Enter (in the page box)"
 msgstr ""
 
-#: src/shortcuts.c:142
+#: src/shortcuts.c:109
+msgid "Add a bookmark where you click"
+msgstr ""
+
+#: src/shortcuts.c:109
+msgid "Right click"
+msgstr ""
+
+#: src/shortcuts.c:110
+msgid "See a bookmark's text"
+msgstr ""
+
+#: src/shortcuts.c:110
+msgid "Mouse over its red ribbon"
+msgstr ""
+
+#: src/shortcuts.c:112
+msgid "In Manage Bookmarks"
+msgstr ""
+
+#: src/shortcuts.c:113
+msgid "Go to the bookmark"
+msgstr ""
+
+#: src/shortcuts.c:113
+msgid "Enter, double click"
+msgstr ""
+
+#: src/shortcuts.c:114
+msgid "Rename / remove"
+msgstr ""
+
+#: src/shortcuts.c:114
+msgid "F2 / Delete"
+msgstr ""
+
+#: src/shortcuts.c:115
+msgid "Save the bookmarks"
+msgstr ""
+
+#: src/shortcuts.c:115
+msgid "Ctrl+S"
+msgstr ""
+
+#: src/shortcuts.c:149
 msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/marks.c:196
+msgid "Could not save the bookmarks"
+msgstr ""
+
+#: src/marks.c:223
+#, c-format
+msgid "Save the bookmarks of «%s»?"
+msgstr ""
+
+#: src/marks.c:225
+msgid "They are kept by DogReader, not in the PDF: the file is not changed."
+msgstr ""
+
+#: src/marks.c:226
+msgid "Do_n't Save"
+msgstr ""
+
+#: src/marks.c:254
+#, c-format
+msgid "Bookmark on page %d:"
+msgstr ""
+
+#: src/marks.c:271
+#, c-format
+msgid "Page %d"
+msgstr ""
+
+#: src/marks.c:285
+msgid "Add Bookmark"
+msgstr ""
+
+#: src/marks.c:303
+msgid "Edit Bookmark"
+msgstr ""
+
+#: src/marks.c:388
+#, c-format
+msgid "p. %d — %s"
+msgstr ""
+
+#: src/marks.c:570
+#, c-format
+msgid "Bookmarks of %s"
+msgstr ""
+
+#: src/marks.c:589
+msgid "Page"
+msgstr ""
+
+#: src/marks.c:606
+msgid "Go to the bookmark (Enter)"
+msgstr ""
+
+#: src/marks.c:607
+msgid "_Rename"
+msgstr ""
+
+#: src/marks.c:607
+msgid "Change the text (F2)"
+msgstr ""
+
+#: src/marks.c:608
+msgid "Re_move"
+msgstr ""
+
+#: src/marks.c:608
+msgid "Remove the bookmark (Delete)"
+msgstr ""
+
+#: src/marks.c:609
+msgid "_Save"
+msgstr ""
+
+#: src/marks.c:609
+msgid "Save the bookmarks (Ctrl+S)"
 msgstr ""

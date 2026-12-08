@@ -101,6 +101,29 @@ draw_dual(cairo_t *cr)
     lines(cr, 14, 7.5, 7, 5);
 }
 
+/* una hoja con la cinta roja de marcador colgando arriba */
+static void
+draw_bookmark(cairo_t *cr)
+{
+    sheet(cr, 3, 2, 16, 20);
+    lines(cr, 5.5, 11, 10, 4);
+    cairo_move_to(cr, 12.5, 1);
+    cairo_line_to(cr, 19.5, 1);
+    cairo_line_to(cr, 19.5, 14);
+    cairo_line_to(cr, 16, 10.8);
+    cairo_line_to(cr, 12.5, 14);
+    cairo_close_path(cr);
+    rgb(cr, RED);
+    cairo_fill_preserve(cr);
+    rgb(cr, 0x6B0F1A);
+    cairo_set_line_width(cr, 1);
+    cairo_stroke(cr);
+    cairo_move_to(cr, 14.3, 2.5);
+    cairo_line_to(cr, 14.3, 10.5);
+    cairo_set_source_rgba(cr, 1, 1, 1, .5);
+    cairo_stroke(cr);
+}
+
 static GdkPixbuf *
 render(DrawFn fn, int size)
 {
@@ -144,6 +167,7 @@ icons_init(void)
         { DOG_STOCK_FIT_WIDTH, draw_fit_width },
         { DOG_STOCK_FIT_PAGE,  draw_fit_page },
         { DOG_STOCK_DUAL,      draw_dual },
+        { DOG_STOCK_BOOKMARK,  draw_bookmark },
     };
     static const GtkIconSize sizes[] = {
         GTK_ICON_SIZE_MENU, GTK_ICON_SIZE_SMALL_TOOLBAR, GTK_ICON_SIZE_LARGE_TOOLBAR,

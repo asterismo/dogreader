@@ -106,6 +106,13 @@ fill(GtkTreeStore *st, DogWindow *w)
     row(st, &sec, _("Drag the page"), _("Left or middle button"));
     row(st, &sec, _("Back / forward (mouse)"), _("Buttons 8 and 9"));
     row(st, &sec, _("Go to the page you type"), _("Enter (in the page box)"));
+    row(st, &sec, _("Add a bookmark where you click"), _("Right click"));
+    row(st, &sec, _("See a bookmark's text"), _("Mouse over its red ribbon"));
+
+    sec = section(st, _("In Manage Bookmarks"));
+    row(st, &sec, _("Go to the bookmark"), _("Enter, double click"));
+    row(st, &sec, _("Rename / remove"), _("F2 / Delete"));
+    row(st, &sec, _("Save the bookmarks"), _("Ctrl+S"));
 }
 
 static GtkWidget *open_win;

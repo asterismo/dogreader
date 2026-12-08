@@ -70,7 +70,14 @@ struct _DogView {
     GdkPixbuf     *logo;
     Place          pending;        /* a dónde ir cuando ya tenga tamaño */
     gboolean       has_pending;
+    GArray        *marks;          /* DogMark (de la ventana) */
+    ViewMenuFunc   menu_cb;
+    gpointer       menu_data;
 };
+
+/* la cinta roja de un marcador, en el margen izquierdo de la página */
+#define RIBBON_W 9
+#define RIBBON_H 16
 
 static double
 scale_of(DogView *v)
@@ -558,6 +565,69 @@ draw_page(DogView *v, cairo_t *cr, int i, int x, int y)
     cairo_set_source_rgb(cr, .33, .34, .36);
     cairo_rectangle(cr, x - .5, y - .5, p->width + 1, p->height + 1);
     cairo_stroke(cr);
+
+    if (v->marks) {
+        guint k;
+        for (k = 0; k < v->marks->len; k++) {
+            DogMark *m = &g_array_index(v->marks, DogMark, k);
+            double   rx = x - RIBBON_W - 2, ry = y + m->y * s - 3;
+            if (m->page != i)
+                continue;
+            /* cinta con la punta en V, como la de un libro */
+            cairo_move_to(cr, rx + .5, ry + .5);
+            cairo_line_to(cr, rx + RIBBON_W - .5, ry + .5);
+            cairo_line_to(cr, rx + RIBBON_W - .5, ry + RIBBON_H - .5);
+            cairo_line_to(cr, rx + RIBBON_W / 2.0, ry + RIBBON_H - 4.5);
+            cairo_line_to(cr, rx + .5, ry + RIBBON_H - .5);
+            cairo_close_path(cr);
+            cairo_set_source_rgb(cr, .78, .16, .23);
+            cairo_fill_preserve(cr);
+            cairo_set_source_rgb(cr, .42, .06, .10);
+            cairo_stroke(cr);
+            cairo_move_to(cr, rx + 2.5, ry + 2);
+            cairo_line_to(cr, rx + 2.5, ry + RIBBON_H - 5);
+            cairo_set_source_rgba(cr, 1, 1, 1, .45);
+            cairo_stroke(cr);
+            /* una raya finita sobre la página marca la altura exacta */
+            cairo_move_to(cr, x, ry + 3.5);
+            cairo_line_to(cr, x + 14, ry + 3.5);
+            cairo_set_source_rgba(cr, .78, .16, .23, .8);
+            cairo_stroke(cr);
+        }
+    }
+}
+
+/* el marcador cuya cinta está bajo (wx, wy), o -1 */
+static int
+mark_at(DogView *v, double wx, double wy)
+{
+    double s = scale_of(v);
+    guint  k;
+
+    if (!v->marks || !v->doc)
+        return -1;
+    for (k = 0; k < v->marks->len; k++) {
+        DogMark *m = &g_array_index(v->marks, DogMark, k);
+        double   rx, ry;
+        if (m->page < 0 || m->page >= v->doc->n_pages)
+            continue;
+        rx = v->pos[m->page].x + xoff(v) - v->hadj->value - RIBBON_W - 3;
+        ry = v->pos[m->page].y - v->vadj->value + m->y * s - 4;
+        if (wx >= rx && wx <= rx + RIBBON_W + 4 && wy >= ry && wy <= ry + RIBBON_H + 2)
+            return (int)k;
+    }
+    return -1;
+}
+
+static gboolean
+on_tooltip(GtkWidget *w, int x, int y, gboolean kbd, GtkTooltip *tip, DogView *v)
+{
+    int k = mark_at(v, x, y);
+
+    if (k < 0)
+        return FALSE;
+    gtk_tooltip_set_text(tip, g_array_index(v->marks, DogMark, k).text);
+    return TRUE;
 }
 
 static void
@@ -613,10 +683,11 @@ on_expose(GtkWidget *w, GdkEventExpose *ev, DogView *v)
         GdkRectangle r = v->pos[i];
         r.x += ox - hv;
         r.y -= vv;
-        r.width += 4;
+        r.x -= RIBBON_W + 3;              /* la cinta de los marcadores */
+        r.width += RIBBON_W + 7;
         r.height += 4;
         if (gdk_region_rect_in(ev->region, &r) != GDK_OVERLAP_RECTANGLE_OUT)
-            draw_page(v, cr, i, r.x, r.y);
+            draw_page(v, cr, i, r.x + RIBBON_W + 3, r.y);
     }
     cairo_destroy(cr);
     return TRUE;
@@ -870,6 +941,13 @@ on_press(GtkWidget *w, GdkEventButton *ev, DogView *v)
             view_history(v, 1);
         return TRUE;
     }
+    if (ev->button == 3) {
+        double px, py;
+        int    page = point_at(v, ev->x, ev->y, &px, &py);
+        if (v->menu_cb)
+            v->menu_cb(ev, page, CLAMP(py, 0, v->doc->ph[page]), mark_at(v, ev->x, ev->y), v->menu_data);
+        return TRUE;
+    }
     if (ev->button != 1 && ev->button != 2)
         return FALSE;
     v->dragging = TRUE;
@@ -1065,6 +1143,8 @@ view_new(void)
     g_signal_connect(v->area, "button-release-event", G_CALLBACK(on_release), v);
     g_signal_connect(v->area, "motion-notify-event", G_CALLBACK(on_motion), v);
     g_signal_connect(v->area, "key-press-event", G_CALLBACK(on_key), v);
+    gtk_widget_set_has_tooltip(v->area, TRUE);
+    g_signal_connect(v->area, "query-tooltip", G_CALLBACK(on_tooltip), v);
     g_signal_connect(v->area, "size-allocate", G_CALLBACK(on_size), v);
     g_signal_connect_after(v->area, "realize", G_CALLBACK(on_realize), v);
     return v;
@@ -1188,6 +1268,34 @@ view_jump(DogView *v, int page)
 {
     remember(v);
     view_go_page(v, page);
+}
+
+void
+view_jump_point(DogView *v, int page, double y)
+{
+    remember(v);
+    /* un poco más arriba, así el renglón marcado no queda pegado al borde */
+    view_go_point(v, page, 0, MAX(0, y - 18));
+}
+
+void
+view_set_menu_cb(DogView *v, ViewMenuFunc cb, gpointer data)
+{
+    v->menu_cb = cb;
+    v->menu_data = data;
+}
+
+void
+view_set_marks(DogView *v, GArray *marks)
+{
+    v->marks = marks;
+    gtk_widget_queue_draw(v->area);
+}
+
+void
+view_marks_changed(DogView *v)
+{
+    gtk_widget_queue_draw(v->area);
 }
 
 void
