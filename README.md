@@ -480,11 +480,11 @@ los ocho programas de la familia, así todos siguen siendo del mismo juego
 (estilo GNUstep / WindowMaker: luz arriba a la izquierda, sombra suave y
 contorno fino):
 
-- **El ícono** (`dogreader.svg` y PNG de 16 a 256 px): el libro abierto en
-  grande, con un renglón resaltado y la cinta roja de señalador, y el
-  sabueso chico abajo a la izquierda; de 16 a 24 px, solo el libro. Es el
-  de la ventana, la barra de tareas, el menú y el dock de WindowMaker,
-  donde tiene que entenderse qué programa es.
+- **El ícono** (`dogreader.svg` y PNG de 16 a 256 px): una hoja roja con la
+  esquina doblada y «PDF» en letras blancas (dibujadas, no son el logo de
+  Adobe), y el sabueso chico abajo a la izquierda; de 16 a 24 px, solo la
+  hoja. Es el de la ventana, la barra de tareas, el menú y el dock de
+  WindowMaker, donde tiene que distinguirse de un vistazo de los demás.
 - **El logo** (`dogreader-logo.svg` y PNG de 48 a 256 px): un sabueso
   rojizo de orejas largas colgando, arrugas en la frente y cachetes caídos,
   con el libro abierto. Va
